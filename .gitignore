@@ -17,8 +17,7 @@ runner/
 logs/
 docs/evidence/
 UO-EU-Launcher.exe
-launcher/data/
-launcher/__pycache__/
+launcher/
 
 # Build outputs and caches
 upstream/out/

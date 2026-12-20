@@ -1,0 +1,8 @@
+﻿Orbis CLI 0.6.0 (Windows x86_64)
+Upstream: https://github.com/Antti/orbis
+Binary: orbis.exe (from orbis-cli-0.6.0-x86_64-pc-windows-msvc.zip)
+SHA-256: 41fc9fda5a48e472d676c7a07489bdfc1bdeec5758ff400822d80288480a2e90
+License: MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE)
+
+Used by the launcher and scripts/prepare-game.ps1 to extract the user's own
+PS4 base package and merge the matching update package. No game data is bundled.

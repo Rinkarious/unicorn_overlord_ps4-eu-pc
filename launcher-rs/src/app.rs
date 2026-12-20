@@ -1,4 +1,5 @@
 // Backend state, EU validation, settings (vw.ini), renderer probes, launch/stop and logs.
+use crate::extract;
 use crate::json::{self, Json};
 use crate::sha256::sha256_hex;
 use std::collections::BTreeMap;
@@ -6,7 +7,8 @@ use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const EU_TITLE_ID: &str = "CUSA35792";
@@ -224,6 +226,7 @@ pub struct App {
     pub launch_log: Mutex<Option<String>>,
     pub settings_lock: Mutex<()>,
     pub identity_cache: Mutex<Option<(String, Json)>>,
+    pub extract: Arc<extract::ExtractHandle>,
 }
 
 impl App {
@@ -247,6 +250,7 @@ impl App {
             game_dir: Mutex::new(game), child: Mutex::new(None), exit_code: Mutex::new(None),
             launched_at: Mutex::new(None), launch_log: Mutex::new(None),
             settings_lock: Mutex::new(()), identity_cache: Mutex::new(None),
+            extract: Arc::new(extract::ExtractHandle::new()),
         }
     }
 
@@ -467,7 +471,49 @@ impl App {
         } else { false }
     }
 
+    #[allow(dead_code)]
+    pub fn extract_status_json(&self) -> Json {
+        let orbis = extract::find_orbis(&self.root);
+        let default_out = extract::suggest_output_dir(&self.state_dir).to_string_lossy().to_string();
+        extract::status_json(&self.extract, &default_out, orbis.as_deref())
+    }
+
+    /// Validate the inputs synchronously, reserve the extraction slot, then run in the background.
+    pub fn begin_extract(self: &Arc<Self>, base_pkg: &str, update_pkg: &str, output_dir: &str) -> Json {
+        if self.is_running() {
+            return o(vec![("ok", Json::Bool(false)), ("error", Json::str("Stop the game before extracting packages.")), ("extract", self.extract_status_json())]);
+        }
+        if self.extract.is_running() {
+            return o(vec![("ok", Json::Bool(false)), ("error", Json::str("An extraction is already running.")), ("extract", self.extract_status_json())]);
+        }
+        let plan = match extract::preflight(&self.root, &self.state_dir, base_pkg, update_pkg, output_dir) {
+            Ok(p) => p,
+            Err(e) => return o(vec![("ok", Json::Bool(false)), ("error", Json::Str(e.message())), ("extract", self.extract_status_json())]),
+        };
+        let out_str = plan.out.to_string_lossy().to_string();
+        if !self.extract.try_begin(&out_str) {
+            return o(vec![("ok", Json::Bool(false)), ("error", Json::str("An extraction is already running.")), ("extract", self.extract_status_json())]);
+        }
+        let app = self.clone();
+        let base = base_pkg.to_string();
+        let update = update_pkg.to_string();
+        let out_raw = output_dir.to_string();
+        thread::spawn(move || { let _ = extract::run_job_worker(app, base, update, out_raw, false); });
+        o(vec![("ok", Json::Bool(true)), ("extract", self.extract_status_json())])
+    }
+
+    pub fn cancel_extract(&self) -> Json {
+        if self.extract.request_cancel() {
+            o(vec![("ok", Json::Bool(true)), ("extract", self.extract_status_json())])
+        } else {
+            o(vec![("ok", Json::Bool(false)), ("error", Json::str("No extraction is running.")), ("extract", self.extract_status_json())])
+        }
+    }
+
     pub fn launch(&self) -> Json {
+        if self.extract.is_running() {
+            return o(vec![("ok", Json::Bool(false)), ("error", Json::str("PKG extraction is still running. Wait for it to finish before launching the game."))]);
+        }
         if self.is_running() { return o(vec![("ok", Json::Bool(false)), ("error", Json::str("The game is already running."))]); }
         let game_path = self.game_dir.lock().unwrap().clone();
         let ident = self.validate_game_cached(&game_path, true);
@@ -585,6 +631,7 @@ impl App {
         (None, Vec::new())
     }
 
+    #[allow(dead_code)]
     pub fn status(&self) -> Json {
         let running = self.is_running();
         let game = self.game_dir.lock().unwrap().clone();
@@ -606,6 +653,7 @@ impl App {
             ("exit_code", self.exit_code.lock().unwrap().map(|c| Json::Num(c as f64)).unwrap_or(Json::Null)),
             ("elapsed", Json::Num(elapsed as f64)), ("settings", settings_to_json(&settings)),
             ("schema", schema_json()), ("defaults", Json::Obj(defaults)),
+            ("extract", self.extract_status_json()),
             ("unavailable", unavailable_json()), ("fsr_note", Json::str(fsr_note())),
             ("keyboard_defaults", pairs_json(KEYBOARD_DEFAULTS)), ("gamepad_defaults", pairs_json(GAMEPAD_DEFAULTS)),
             ("logs", o(vec![("source", log_source.map(Json::Str).unwrap_or(Json::Null)), ("lines", arr(log_lines.into_iter().map(Json::Str).collect()))])),
@@ -613,14 +661,17 @@ impl App {
     }
 }
 
+#[allow(dead_code)]
 fn settings_to_json(m: &BTreeMap<String, String>) -> Json {
     let mut out = BTreeMap::new();
     for (k, v) in m { out.insert(k.clone(), Json::Str(v.clone())); }
     Json::Obj(out)
 }
+#[allow(dead_code)]
 fn pairs_json(rows: &[(&str, &str)]) -> Json {
     arr(rows.iter().map(|(a, b)| arr(vec![Json::str(a), Json::str(b)])).collect())
 }
+#[allow(dead_code)]
 fn schema_json() -> Json {
     arr(schema().into_iter().map(|s| {
         let mut m = BTreeMap::new();
@@ -636,12 +687,14 @@ fn schema_json() -> Json {
         Json::Obj(m)
     }).collect())
 }
+#[allow(dead_code)]
 fn unavailable_json() -> Json {
     arr(vec![
         o(vec![("label", Json::str("Text language switch")), ("detail", Json::str("The EU dump ships English, French, Italian, German and Spanish text only; the Japanese and Chinese text-language slots are CUSA36381-specific."))]),
         o(vec![("label", Json::str("Direct generic menu hover / hit-testing")), ("detail", Json::str("No reliable generic UI hit-test hook was established; menus use pointer-directed D-pad navigation, while the battle map uses the game's native glove cursor with direct placement."))]),
     ])
 }
+#[allow(dead_code)]
 pub fn fsr_note() -> &'static str {
     "FSR 3.1 frame generation is not offered: this 2D sprite renderer has no per-pixel motion vectors, depth buffer, camera jitter or separate UI/reactive mask, and the presenter cannot supply FSR 3's swapchain/UI-composition inputs. Spatial FSR 1 upscaling + RCAS remain the supported path; fake frame duplication is not used."
 }
