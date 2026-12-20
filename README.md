@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/launcher-Native%20Rust%20desktop-dea584?style=flat-square&logo=rust&logoColor=white" alt="Launcher: Native Rust desktop">
   <img src="https://img.shields.io/badge/GPU-Vulkan%201.3-5a45c9?style=flat-square&logo=vulkan&logoColor=white" alt="GPU: Vulkan 1.3">
   <img src="https://img.shields.io/badge/license-GPL--2.0--or--later-2f7d4a?style=flat-square" alt="License: GPL-2.0-or-later">
+  <a href="https://github.com/Rinkarious/unicorn_overlord_ps4-eu-pc/releases/latest"><img src="https://img.shields.io/github/v/release/Rinkarious/unicorn_overlord_ps4-eu-pc?style=flat-square&amp;label=release&amp;color=9a6b1f" alt="Latest release"></a>
 </p>
 
 <p align="center">
@@ -142,7 +143,7 @@
 | **OS** | Windows 10 x64 (1903+) or Windows 11 |
 | **GPU** | A Vulkan 1.3 capable GPU and current driver. Tested on **Intel Iris Xe**; the native renderer requires the standard modern Vulkan features listed in the upstream README. |
 | **Game packages** | Your own **Europe CUSA35792 base game PKG (v1.00)** and **update PKG (v1.05)** ? or an already extracted, merged v01.05 dump folder (~7.4 GB). |
-| **Release** | The clean `UnicornOverlordEU-portable` package (~311 MB). In the development workspace it lives at `dist\UnicornOverlordEU-portable\`. |
+| **Release** | First public release **[v0.3.1](https://github.com/Rinkarious/unicorn_overlord_ps4-eu-pc/releases/tag/v0.3.1)** — download [`UnicornOverlordEU-v0.3.1-Windows-x64.zip`](https://github.com/Rinkarious/unicorn_overlord_ps4-eu-pc/releases/download/v0.3.1/UnicornOverlordEU-v0.3.1-Windows-x64.zip) (~311 MB unpacked). In the development workspace the clean package lives at `dist\UnicornOverlordEU-portable\`. |
 | **Disk space** | About **9 GB free** during extraction (base + update + rollback backup). |
 | **Host tools** | **None** for the portable release ? no Python, MSYS2, browser or external Orbis install. The bundled Orbis CLI is included. |
 
@@ -236,14 +237,9 @@ UnicornOverlordEU-portable/
 | Schema check | Official Draft-07 schema: **0 errors** |
 | Setup flow check | Verified with the real base + update PKGs: progress lines, 7,396,616,846-byte validated dump, and `progress 1 Already built` on repeat |
 
-**What works locally today:** add the package folder as a local build/import in RecompLauncher. Easy Setup asks for the base and update PKGs, runs the extraction/merge step with progress output, then starts the game. If a PKG is wrong, the step prints `wrong-input game ?` or `wrong-input update ?` so Easy Setup lets you re-pick that file. Repeated setups detect the existing validated dump and exit immediately with `progress 1 Already built`.
+**First public release:** [**v0.3.1**](https://github.com/Rinkarious/unicorn_overlord_ps4-eu-pc/releases/tag/v0.3.1) publishes the portable package as [`UnicornOverlordEU-v0.3.1-Windows-x64.zip`](https://github.com/Rinkarious/unicorn_overlord_ps4-eu-pc/releases/download/v0.3.1/UnicornOverlordEU-v0.3.1-Windows-x64.zip), with `recomplauncher.json` at the archive root. Add the extracted package folder as a local build/import in RecompLauncher. Easy Setup asks for the base and update PKGs, runs the extraction/merge step with progress output, then starts the game. If a PKG is wrong, the step prints `wrong-input game ?` or `wrong-input update ?` so Easy Setup lets you re-pick that file. Repeated setups detect the existing validated dump and exit immediately with `progress 1 Already built`.
 
-**What remains for public one-click setup:**
-
-1. Publish the package as a ZIP with `recomplauncher.json` at the archive root (for example `UnicornOverlordEU-v0.3.1-Windows-x64.zip`) to a real release host.
-2. List the project on RecompLauncher so it can download and install that release.
-
-No public download URL, release listing or one-click installer is claimed until that external publishing step is completed.
+**What remains for RecompLauncher one-click setup:** the package is now published on GitHub Releases; the project has not yet been listed in RecompLauncher's public directory.
 
 ## Graphics & performance
 
@@ -541,7 +537,7 @@ With no parameters it prompts for the base PKG, update PKG and output folder (de
 - **Coverage is limited to the verified flow** — prologue, story scenes, tutorial battle, Stage Menu, manual save slot 01, restart and Load Game. The whole campaign has not been exhaustively played end-to-end.
 - **Helper transparency** — `UO-EU-Launcher.exe` is a native Rust desktop app (eframe/egui + image), while `runner\uo-runner.exe` is a frozen copy of the upstream Python preparation/launch pipeline. Pillow is not bundled, so the optional game-save icon conversion to a window icon is skipped.
 - **Official artwork in the launcher** — the key art, logo, character renders and screenshots embedded in the launcher and README are official promotional materials from `unicornoverlord.atlus.com`, © ATLUS / SEGA, included to present this unofficial fan port; they are not covered by this project's GPL license.
-- **RecompLauncher one-click install** requires publishing a release ZIP and listing the project; local import works now.
+- **RecompLauncher directory listing** is not done yet: the release ZIP is published on GitHub, and local import works now, but the project is not yet listed in RecompLauncher for one-click directory install.
 - **Dump and region lock** — only Europe `CUSA35792` v01.05 is accepted by this release. Do not use the Asia `CUSA36381` dump as your game folder.
 
 ## Credits & acknowledgements
