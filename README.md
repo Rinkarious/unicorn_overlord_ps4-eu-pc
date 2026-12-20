@@ -1,391 +1,516 @@
-# Unicorn Overlord PC (vwport)
+<div align="center">
+  <img src="docs/assets/banner.webp" alt="Unicorn Overlord Europe PC Port — native EU runtime, mouse and keyboard, Rust launcher" width="100%">
+</div>
 
-[![Build](https://github.com/hachi23/unicorn_overlord_pc/actions/workflows/build.yml/badge.svg)](https://github.com/hachi23/unicorn_overlord_pc/actions/workflows/build.yml)
-[![License: GPL v2+](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
+<h1 align="center">Unicorn Overlord — Europe PC Port</h1>
 
-A native Linux and Windows port of the PlayStation 4 version of **Unicorn Overlord**.
+<p align="center"><strong>A native Windows port and polished Rust launcher for the Europe PS4 release of Unicorn Overlord (CUSA35792 v01.05).</strong></p>
 
-## ⚠️ Graphics problems? Switch to shadPS4.
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-1f6feb?style=flat-square&logo=windows11&logoColor=white" alt="Platform: Windows 10/11 x64">
+  <img src="https://img.shields.io/badge/game-CUSA35792%20v01.05-9a6b1f?style=flat-square" alt="Game: CUSA35792 v01.05">
+  <img src="https://img.shields.io/badge/launcher-Rust%20std--only-dea584?style=flat-square&logo=rust&logoColor=white" alt="Launcher: Rust std-only">
+  <img src="https://img.shields.io/badge/GPU-Vulkan%201.3-5a45c9?style=flat-square&logo=vulkan&logoColor=white" alt="GPU: Vulkan 1.3">
+  <img src="https://img.shields.io/badge/license-GPL--2.0--or--later-2f7d4a?style=flat-square" alt="License: GPL-2.0-or-later">
+</p>
 
-### In the game: Insert (or R3+L2) > Performance > Renderer > shadPS4 > Apply and restart.
+<p align="center">
+  <a href="#highlights">Highlights</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#recomplancher-setup">RecompLauncher</a> ·
+  <a href="#graphics--performance">Performance</a> ·
+  <a href="#input--controls">Controls</a> ·
+  <a href="#settings">Settings</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#build-from-source">Build</a> ·
+  <a href="#credits--acknowledgements">Credits</a>
+</p>
 
-### If that does not work: download the shadPS4 edition (`Unicorn-Overlord-shadPS4-PC-windows.zip` or `Unicorn-Overlord-shadPS4-x86_64.AppImage`) from the [latest release](https://github.com/hachi23/unicorn_overlord_pc/releases/latest).
+> [!IMPORTANT]
+> **Unofficial fan project — no game data is included.** You must own the game and supply your own extracted, merged **Europe `CUSA35792` v01.05** dump. This project is not affiliated with or endorsed by ATLUS, SEGA, Vanillaware, Sony Interactive Entertainment, AMD or the upstream authors. Do not redistribute game files with this port.
 
-The native renderer (the default since v1.6.0) is faster but experimental. shadPS4 is the
-renderer of v1.5.2 and earlier: slower, but longer tested. Since v1.6.1 the game asks which one
-to use on its first start ([details](#switching-the-renderer)).
+## Highlights
 
-> **No longer developed.** Older builds are on the
-> [releases page](https://github.com/hachi23/unicorn_overlord_pc/releases).
-> The source is GPL-2.0-or-later: you are welcome to fork it and change it however you like.
+- **Native Europe runtime** — a verified, reproducible address map from the exact **CUSA36381 v01.04** reference to **CUSA35792 v01.05** enables the native renderer and PC features on the Europe build. No blind offset deltas and no CUSA36381-only assumptions.
+- **Fully usable PC controls** — native keyboard and mouse input, an **F1** keyboard legend, direct mouse-driven battle-map cursor, mouse/wheel menu navigation, controller support through SDL3, and input-aware button prompts.
+- **Real in-game PC options** — internal render resolutions from **720p to 4K**, aspect-ratio modes, spatial **FSR 1**, **RCAS/CAS** sharpening, **Anime4K**, VSync, FPS limit, button icons and 11 PC rows inside the game's own Options screen.
+- **Save and Load verified** — manual save to slot 01, restart, **Load Game**, and restoration of the saved tutorial-battle state were exercised at 1632×918 and 1920×1080 borderless.
+- **Proper Rust launcher** — `UO-EU-Launcher.exe` is a self-contained, standard-library-only Rust application with an embedded heraldic UI, SHA-256 game validation, persistent settings, launch/stop control and live logs. **No host Python or MSYS2 is required.**
+- **Fixed fallback renderer** — the shadPS4-edition build is preserved as a selectable fallback with the EU **white-dome / `FillShaderClear`** rendering bug disabled.
+- **RecompLauncher-ready** — `recomplauncher.json` validates against the official Draft-07 schema and supports local import plus headless `--autolaunch`.
 
-| Dump | State |
-|---|---|
-| CUSA36381 (Asia), app 01.04 (base game with the 1.04 update; Japanese, Chinese or, with the fan English patch, English text), or the Hong Kong 1.05 package | Prologue, chapter 1 and its first battle played; saving and loading work; every system function the game imports is implemented |
+| | |
+| --- | --- |
+| **Target** | Unicorn Overlord — Europe, `CUSA35792`, merged **v01.05** (`eboot.bin` SHA-256 `ddb096891afa19a92f58b4ce4acb63cda7e6b7c71390a24ef214bb4cfbe2d02f`) |
+| **Default runtime** | Native EU `upstream\out\vwport.exe` — 12,121,088 bytes, RelWithDebInfo `-O2 -g`, no LTO |
+| **Fallback runtime** | Fixed shadPS4-edition `reference\uo-shadps4-edition\out\vwport.exe` — 8,210,944 bytes |
+| **Launcher** | `UO-EU-Launcher.exe` — 488,960 bytes, pure Rust (`std` only), embedded UI |
+| **Preparation helper** | `runner\uo-runner.exe` — frozen upstream Python pipeline with embedded runtime; no host Python needed |
+| **Recommended preset** | Native renderer · `720p` internal render · bilinear upscale (FSR 1 off) · RCAS on · 1920×1080 borderless · VSync on |
+| **Tested on** | Windows 11 x64 · Intel Core i5-1235U · 16 GB RAM · Intel Iris Xe Graphics · Vulkan 1.3.280 |
+| **Clean release** | 1,362 files · 313,948,850 bytes (~299.4 MB) · **no game data, saves, tests, logs or caches** |
 
-> **Not finished.** The game has not been played to the end on the port. It holds 60 FPS on an
-> RX 560X with the native renderer. See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+## Screenshots
 
-### What it is
+<table>
+  <tr>
+    <td width="58%" valign="top">
+      <a href="docs/assets/launcher.webp"><img src="docs/assets/launcher.webp" alt="Rust launcher with game validation and runtime settings" width="100%"></a><br>
+      <sub><b>Rust launcher</b> — build validation, launch controls and persistent runtime configuration.</sub>
+    </td>
+    <td width="42%" valign="top">
+      <a href="docs/assets/battle.webp"><img src="docs/assets/battle.webp" alt="Tutorial battle in the native Europe runtime" width="100%"></a><br>
+      <sub><b>Tutorial battle</b> — native 1920×1080 capture with maps, units, HUD and tutorial prompt.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/assets/prologue.webp"><img src="docs/assets/prologue.webp" alt="Prologue garden scene in the rain" width="100%"></a><br>
+      <sub><b>Prologue</b> — rainy courtyard scene rendered cleanly without the old bloom artifact.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/assets/stage-menu.webp"><img src="docs/assets/stage-menu.webp" alt="Stage Menu opened over the battle map" width="100%"></a><br>
+      <sub><b>Stage Menu</b> — unit overview, conversations, system, stage controls and Save.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/assets/save-slot.webp"><img src="docs/assets/save-slot.webp" alt="Manual save slot 01 populated with Prologue stage data" width="100%"></a><br>
+      <sub><b>Manual save</b> — slot 01 written and shown populated after confirmation.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/assets/controls-legend.webp"><img src="docs/assets/controls-legend.webp" alt="F1 keyboard and mouse control legend overlay on the title screen" width="100%"></a><br>
+      <sub><b>F1 control legend</b> — complete keyboard and mouse reference, overlaid in game.</sub>
+    </td>
+  </tr>
+</table>
 
-Not an emulator, and not a decompilation. The PS4 and a PC use the same kind of processor
-(x86-64), so the game's own executable from your dump runs **directly on the PC's CPU**. What a
-PC doesn't have is the PS4's operating system and GPU, so this project supplies both:
+<details>
+<summary><b>More screenshots</b> — title screen, Load Game menu, 720p default preset and responsive launcher</summary>
+<br>
+<table>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/assets/title.webp"><img src="docs/assets/title.webp" alt="Title screen with Load Game selected" width="100%"></a><br><sub>Title screen with a save present.</sub></td>
+    <td width="50%" valign="top"><a href="docs/assets/load-game.webp"><img src="docs/assets/load-game.webp" alt="Load Game selected on the title screen" width="100%"></a><br><sub>Load Game flow after restarting the runtime.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/assets/battle-default.webp"><img src="docs/assets/battle-default.webp" alt="Tutorial battle using the 720p bilinear default preset" width="100%"></a><br><sub>Final 720p bilinear default preset during the benchmark confirmation capture.</sub></td>
+    <td width="50%" valign="top"><a href="docs/assets/launcher-mobile.webp"><img src="docs/assets/launcher-mobile.webp" alt="Responsive launcher layout at mobile width" width="100%"></a><br><sub>Responsive launcher layout at 390 px width.</sub></td>
+  </tr>
+</table>
+</details>
 
-1. **Preparation** (`scripts/`): reads the game's `eboot.bin`, fixes up its addresses and links
-   the game's bundled system modules into one image.
-2. **Loader** (`src/probe.c`): loads that image into memory, applies a few small per-game code
-   patches (for example the render resolution) and jumps into the game's code.
-3. **Runtime** (`src/runtime_*.c`): about 700 PS4 system functions the game calls (memory,
-   threads, files, audio, video decoding, controller, saves, and offline stand-ins for PSN),
-   written for these games.
-4. **Renderer** (`src/native_*.c`, `gpu/platform/`, **experimental**): the game's calls into its
-   graphics library are taken over and drawn directly with Vulkan; its GPU shaders are translated
-   to SPIR-V from your `eboot.bin` at the first start. There is no GPU emulation (see
-   [below](#renderer-experimental)).
-5. **Start program** (`launcher/`): a one-time setup that installs your dump, then starts the
-   game; the in-game menu is Dear ImGui (`gpu/platform/vw_overlay.cpp`).
+## Quick start
 
-Only the dump listed above is supported.
+### What you need
 
-> **No game files are included.** You need a dump of your own copy. This project is not
-> affiliated with Sony Interactive Entertainment, Atlus, Sega or Vanillaware.
+| Requirement | Details |
+| --- | --- |
+| **OS** | Windows 10 x64 (1903+) or Windows 11 |
+| **GPU** | A Vulkan 1.3 capable GPU and current driver. Tested on **Intel Iris Xe**; the native renderer requires the standard modern Vulkan features listed in the upstream README. |
+| **Game dump** | Your own **Europe CUSA35792** base package (`v1.00`) and update package (`v1.05`), extracted and merged into one folder (~7.4 GB). |
+| **Release** | The clean `UnicornOverlordEU-portable` package (~300 MB). In the development workspace it lives at `dist\UnicornOverlordEU-portable\`. |
+| **Host tools** | **None** for the portable release — Python and MSYS2 are not needed. `orbis` CLI is only needed once to extract/merge your own PKGs. |
 
-## Download
+### 1. Prepare your Europe dump (once)
 
-Download [the latest release](https://github.com/hachi23/unicorn_overlord_pc/releases/latest):
-`Unicorn-Overlord-x86_64.AppImage` (Linux) or `Unicorn-Overlord-PC-windows.zip` (Windows).
-It has both renderers, and you can [switch between them](#switching-the-renderer) in the game:
+Use [Antti/orbis](https://github.com/Antti/orbis) v0.6.0 (not bundled) on your own legally obtained packages:
 
-| Renderer | What it is |
-|---|---|
-| Native (default) | The port's own renderer ([experimental](#renderer-experimental)), faster |
-| shadPS4 | The emulated PS4 GPU of v1.5.2 and earlier, slower but longer tested |
-
-The shadPS4 renderer is built from the
-[`shadps4-edition`](https://github.com/hachi23/unicorn_overlord_pc/tree/shadps4-edition) branch.
-Releases also carry the shadPS4 edition (`Unicorn-Overlord-shadPS4-...`), with only the shadPS4
-renderer, so installs of it keep updating. New installs don't need it.
-
-- **Linux:** make the `.AppImage` executable (`chmod +x`) and run it. It keeps its `data/`
-  folder next to the `.AppImage`.
-- **Windows:** extract the zip into its own folder and run the `.exe` in it. It keeps `data/`
-  beside itself. Keep `LICENSE` and `licenses/` with it.
-
-The release also has checksums, the source and matching debug symbols. See
-[docs/RELEASING.md](docs/RELEASING.md) for how builds and releases are made.
-
-## Requirements
-
-- 64-bit Linux, or Windows 10 (1903+) / 11.
-- A Vulkan 1.3 GPU.
-  - **Native renderer:** it needs buffer device addresses, descriptor indexing, 64-bit shader
-    integers, subgroup ballot/vote and push descriptors (AMD, NVIDIA and Intel GPUs of the last
-    years with a current driver). If one is missing, the game stops at start and the log names
-    it (`Native: <GPU> has no ...`).
-  - **shadPS4 renderer:** it needs sparse buffers (`sparseBinding`, `sparseResidencyBuffer`). AMD
-    and NVIDIA have them. On Linux, Intel integrated graphics older than Gen12 (UHD 620 and
-    similar) lack them.
-- Your own dump of the game with the 1.04 update merged in (or the Hong Kong 1.05 package), as a folder containing `eboot.bin`,
-  `sce_module`, `sce_sys` and the `.CPK` files (about 7 GB).
-
-## Playing
-
-**First start:** choose your dump's folder. The start program checks it (title and version),
-installs it into `data/game` and starts the game. On the same drive the install takes a
-moment and needs no extra space (hard links); from another drive it copies about 7 GB with a
-progress window, and a cancelled install continues on the next start. **Later starts** go
-straight into the game; preparing the game image is skipped while nothing changed.
-
-Packaged builds contain the start program and the game executable. From the source tree:
-
-```bash
-python launcher/unicorn_launcher.py
+```powershell
+orbis extract "Unicorn.Overlord_CUSA35792_v1.00_[11.00]_OPOISSO893.pkg" --output "dump\CUSA35792-base"
+orbis verify  "Unicorn.Overlord_CUSA35792_v1.05_BACKPORT_[5.05-6.72-7.xx-9.00-11.00]_OPOISSO893.pkg" --integrity
+orbis install "Unicorn.Overlord_CUSA35792_v1.05_BACKPORT_[5.05-6.72-7.xx-9.00-11.00]_OPOISSO893.pkg" --base "dump\CUSA35792-base" --merge
+orbis status  --base "dump\CUSA35792-base"
 ```
 
-The game's own **System → Options** screen (from the title or the in-game menu) has a **PC**
-section at the end: display mode, VSync, render resolution (applied at the next
-start), FSR 1 upscaling, sharpening and its strength, button icons, the stick dead zone and the
-performance overlay.
-Settings are saved in `vw.ini`; **Restore Defaults** resets them too.
+The extracted folder should contain 53 files / 7,396,616,846 bytes after merging. `sce_sys/license.info` is skipped during extraction (no key slot 2) and is not required by the port.
 
-> **Every render resolution change requires a restart.** Press **Insert** to open the overlay
-> menu, change the resolution under **Performance**, then choose **Apply and restart**. If you
-> change it in the game's **System → Options → PC** section, close and relaunch the game.
+Expected identity:
 
-In game, **Insert** (R3+L2 on a controller) opens the port's overlay menu with every setting, and a
-**Quit game** button at the bottom. The game's own menus also get an **Exit Game** entry: on the
-title menu and in the System submenu of the battle map's Stage Menu and the world map's
-Overworld Menu (with the game's Yes/No question). The menu has four tabs:
+| Field | Value |
+| --- | --- |
+| Title ID | `CUSA35792` |
+| Region | Europe (`EP0177-CUSA35792_00-UNICORNOVERLORD0`) |
+| APP_VER / master version | `01.05` / `01.00` |
+| `eboot.bin` | 23,387,464 bytes · SHA-256 `ddb096891afa19a92f58b4ce4acb63cda7e6b7c71390a24ef214bb4cfbe2d02f` |
 
-- **Image:** display mode, **Screen fit** (Fit with bars, or Stretch to fill non-16:9 screens
-  such as 16:10), VSync, **Anime4K**, FSR 1 and RCAS sharpening. Anime4K (Fast or
-  Quality) redraws the game's line art sharper; when the window is more than 1.2 times the game's
-  image both ways, it also doubles the image before FSR 1 and the scaling. It costs GPU time per
-  frame, measured on an RX 560X-class GPU at 1080p: Fast 3.3 ms, Quality 7.5 ms (a frame at 60 FPS
-  has 16.7 ms), so Quality is meant for a stronger GPU.
-- **Performance:** **FPS limit** (Off, 50, 45, 40 or 30: less GPU work, heat and battery use;
-  the game keeps its normal speed; on a 60 Hz screen 30 is the smoothest), render resolution and,
-  on the shadPS4 renderer, frames queued and shader compilation.
-- **Overlay:** the performance overlay, language choice, **Unlock True Zenoiran difficulty**
-  (offers True Zenoiran at the New Game difficulty prompt after Palevia Harbor without needing a
-  cleared save; `unlock_true_zenoiran=1` in `vw.ini` or `VW_UNLOCK_TRUE_ZENOIRAN=1`), and update checks.
-- **Controls:** keyboard and controller button bindings, saved in `vw.ini`, and the
-  **button icons** the game shows: Auto (follows the controller in use), PlayStation, Xbox or
-  Nintendo. The Xbox and Nintendo icons are the game's own, from its Xbox and Switch releases.
-  The **stick dead zone** (15% by default) stops sticks that rest off centre from drifting:
-  raise it if the cursor or camera still moves by itself.
+Other regions, unmerged dumps or modified `eboot.bin` files are intentionally refused with a clear validation error.
 
-Settings are kept in `vw.ini` in the data directory. The Overlay tab also has a
-**Change game folder** button to reopen setup.
+### 2. Launch
 
-**Updates:** at start the program looks for a newer release on GitHub and asks before
-downloading it; the update keeps your settings, saves and installed game. Turn it off with
-**Check for updates at start** in the Insert menu.
-
-Something wrong? See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) and
-[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). Every run writes a log to `logs/` in the
-data directory. When the game stops with an error, the start program offers to save a
-diagnostics ZIP (the run log with your folders redacted, shown for review first) to attach to
-your issue. No game files or saves are included.
-
-### Render resolution
-
-The game renders at 1920×1080 by default. Set another size in the menu (Performance, applied on
-restart) or with `VW_RENDER_SCALE`: `720p` and `900p` for weak GPUs, `1440p` (experimental, see [map blur](docs/KNOWN_ISSUES.md)), `1800p` and `4K`
-for supersampling: the game is drawn larger and averaged down to the window, which gives smooth
-edges and sharper art (the port has no separate anti-aliasing setting; the game's art is mostly
-2D sprites, which anti-aliasing filters blur). Every size uses the game's own PS4 Pro path (`VW_NEO_MODE=1`)
-at that size, which lays out the 2D layers from the target size, so the framing and the HUD stay
-the same at every resolution.
-
-### Ultrawide (experimental)
-
-**Aspect ratio** in the menu (Performance, applied on restart), `aspect_ratio=` in `vw.ini` or
-`VW_ASPECT_RATIO`: `21:9` (2560×1080 at native resolution) or `32:9` show more of the battle map
-and scenes at the sides instead of stretching them; menus and text stay 16:9 in the middle.
-`VW_ASPECT_RATIO` also takes any `W:H`, such as `43:18` for 3440×1440. It combines with the
-render resolution: 4K at 21:9 renders 5120×2160. On a 16:9 screen a wider image gets black bars
-above and below.
-
-It is experimental: it was made on a 16:9 laptop and has not been tested on an ultrawide monitor.
-Reports are welcome, whether it looks right or wrong. Open an issue with the **Ultrawide report**
-template and attach:
-
-- the diagnostics ZIP: start the program with `--export-diagnostics` (or answer **Yes** in the
-  error dialog after a crash). It holds the log with the `Aspect ratio:` and `Render scale:`
-  lines and your `vw.ini` settings, with your folders redacted.
-- screenshots of the battle map, a story scene with text, a menu, and anything stretched,
-  cut off or misplaced (Win+Shift+S on Windows, Spectacle or your desktop's tool on Linux);
-- your monitor's resolution and the display mode (Windowed, Borderless or Fullscreen).
-
-### Renderer (experimental)
-
-Since v1.6.0 the port draws with its own renderer by default instead of the shadPS4 GPU emulation
-it used before. The game's calls into its graphics library are recorded and drawn directly with Vulkan;
-the PS4 command buffers are no longer decoded. It is faster, most of all on weak GPUs: on an
-RX 560X the New Game opening holds 60 FPS where v1.5.2 dropped to 36-54, and on a Vega 8
-integrated GPU it runs 46-60 FPS where v1.5.2 ran 38-59.
-
-On its first start it translates the game's shaders from your `eboot.bin` into
-`<user data>/native_shaders` (a few seconds; again after a game or port update). Nothing from the
-game is shipped with the port. Every display option works with it: render resolution, aspect
-ratio, FSR 1, sharpening and Anime4K, and so do the text languages, the English patch, mods and
-patches. The menu shows **Renderer: Native (experimental)** under About.
-
-**It is experimental.** It was compared picture by picture with v1.5.2 through the prologue and
-chapter 1 (story scenes, the battle map, menus, saving and loading, the English patch, French
-from the Switch text, 21:9 and 32:9, the Hong Kong 1.05 package) on AMD GPUs on Linux. Windows,
-NVIDIA and Intel GPUs, the Steam Deck and later chapters have not been checked by the developer.
-The port is no longer developed. If something is missing or looks wrong,
-[switch to the shadPS4 renderer](#switching-the-renderer). For anyone forking the port: the log lines
-that start with `Native:` and [docs/dev/NATIVE_RENDERER.md](docs/dev/NATIVE_RENDERER.md) are the
-place to start.
-
-### Switching the renderer
-
-In the game, press **Insert** (or R3+L2 on a controller), open **Performance**, set
-**Renderer** to **shadPS4** or **Native (experimental)**, and choose **Apply and restart**. The game
-closes and starts again with the other renderer. Progress since your last save is lost. Your
-saves and settings are shared by both renderers.
-
-The first start of v1.6.1 or later (after an update too) asks once which renderer to use.
-
-If the game does not start with the new renderer, the next start goes back to the previous one
-by itself. To choose the renderer before the game starts, set `renderer=shadps4` or
-`renderer=native` in `data/vw.ini`. The log says which one ran (`Renderer: ...`).
-
-### Other languages (experimental)
-
-**New to this? Start with [docs/LANGUAGES.md](docs/LANGUAGES.md)**: which language you get, how
-to change it, and how to add more, step by step.
-
-With the Switch version dumped from your own console, the game also runs in English, French,
-German, Italian or Spanish: copy that language's `Unicorn_XX.CPK` from the Switch dump into
-`data/languages/` and pick it under **Text language** (Insert menu). Fan translations made for
-the Switch version (`Unicorn_US.CPK`, such as the Brazilian Portuguese one) and translations you
-write yourself as JSON files work as mods in `data/mods/`. Only the title menu and the opening
-dialogue have been checked so far. Step by step:
-[docs/LANGUAGE_MODS.md](docs/LANGUAGE_MODS.md). Reports are welcome with the
-**Translation report** issue template.
-
-### DLC
-
-Put the DLC you own in a `dlc` folder in the data directory (next to `vw.ini`): the PS4
-package as it is (for example `HP0177-CUSA36381_00-PRIVILEGEDEMBLEM-A0000-V0100.pkg`), or its
-extracted folder. A `.zip` must be unpacked first. At the next start the log lists each one
-(`DLC: PRIVILEGEDEMBLEM (...)`) and the game sees it as owned. Only the package's name is read:
-Unicorn Overlord's DLC unlocks content that is already in the game. The game's DLC menus
-show what it unlocked.
-
-### Keyboard
-
-The game's prompts show controller buttons (Xbox letters when you play with the keyboard only).
-Press **F1** in the game to see which key is which button, with your own bindings; change them
-in the port's menu (Insert) > Controls. The defaults:
-
-| Key | Button |
-|---|---|
-| WASD | left stick |
-| Arrows | right stick |
-| Space | Cross |
-| Left Shift | Circle |
-| E | Square |
-| Q | Triangle |
-| 1 and 3 | L1 and R1 |
-| R and F | L2 and R2 |
-| Z and C | L3 and R3 |
-| I, K, J, L | d-pad |
-| Enter | Options |
-| Tab (Backspace: its right side) | touchpad |
-| Insert | the port's menu |
-| F1 | the key list |
-
-### Mouse
-
-On the battle map the mouse moves the game's cursor (the glove); the system pointer is hidden
-over the window there. Left click is Cross and right click is Circle, everywhere. Menus are
-still chosen with the keys or a controller: the game has no pointer in its menus. The click
-that brings the window to the front is not passed to the game. `VW_MOUSE=0` turns the cursor
-movement off. Works with v01.04 and the Hong Kong 1.05 package.
-
-## Building
-
-Linux needs GCC or Clang, CMake, Ninja, Python 3, and the Vulkan, SDL3 and FFmpeg development
-packages. `shell.nix` lists them.
-
-```bash
-git clone --recursive https://github.com/hachi23/unicorn_overlord_pc
-cd unicorn_overlord_pc
-bash build.sh                                  # out/vwport and out/gpu/libvwgpu.so
-VW_GAME_DIR=/path/to/CUSA36381 bash run.sh     # builds, prepares the game and starts it
+```powershell
+cd "path\to\UnicornOverlordEU-portable"
+.\UO-EU-Launcher.exe
+# or:
+.\Launcher.cmd
 ```
 
-`run.sh` builds first and then runs `run.py`, which does the same on every platform. `run.py`
-prepares the game image in `out/`, applies the mods and patches, and starts `vwport`. Saves
-and shader caches go to `user/` in the data directory (`VW_DATA_DIR`, by default the port
-folder).
+1. **Game build** → enter or pick your merged `CUSA35792` v01.05 folder → **Validate folder** → **Use this folder**.
+2. **Play** → **Launch game**. The **native EU runtime** is selected by default; **Stop game** ends it cleanly.
+3. For the best Iris Xe battle performance, set **Display mode = Borderless**, **Render resolution = 720p**, **FSR 1 = Off**, **VSync = On** (the RecompLauncher preset already uses these).
+4. If you need the preserved fallback, choose **Settings → Renderer → shadPS4 fallback (white-dome fix)**. Renderer changes apply on the next launch.
 
-On Windows, build in an MSYS2 CLANG64 shell. See
-[packaging/windows/README.md](packaging/windows/README.md).
+The launcher is a desktop app rendered in an Edge/Chrome app window (or your default browser) on `127.0.0.1`. No CDN, web fonts or remote assets are loaded. Settings are saved to `launcher\data\vw.ini`, logs to `launcher\data\logs\`, and game saves under `launcher\data\run\user\savedata\`.
 
-To package a release, run `python packaging/package.py unicorn`. On Linux it builds
-`packaging/deps.sh` (pinned static FFmpeg with only the decoders the port uses, SDL3, zlib; a few
-minutes the first time) and a `vwport` with them and the GPU library linked
-in (`build.sh --static`), which needs only libc, libm and the Vulkan loader. `dist/<Title> PC/`
-then holds the start program, `_internal/` (its Python runtime, the runtime scripts and
-`vwport`), `LICENSE`, `licenses/` and `README.txt`. Releases also retain matching debug symbols and an archive of the source.
+### Release layout
 
-### Tests
-
-```bash
-python -m unittest discover -s tests
-bash build.sh --test                           # C tests; the shader translator test needs spirv-val
-bash tools/native/check.sh [path/to/eboot.bin] # everything, and every game shader through spirv-val
+```text
+UnicornOverlordEU-portable/
+├─ UO-EU-Launcher.exe              Rust launcher (pure std, embedded UI)
+├─ Launcher.cmd                    Convenience launcher
+├─ runner/
+│  ├─ uo-runner.exe                Frozen upstream preparation/launch helper
+│  └─ _internal/                   Embedded runtime for the helper
+├─ upstream/out/
+│  ├─ vwport.exe                   Default native EU runtime
+│  └─ *.dll                        Bundled CLANG64 runtime libraries
+├─ reference/uo-shadps4-edition/out/
+│  ├─ vwport.exe                   Fixed shadPS4 fallback runtime
+│  └─ *.dll                        Bundled runtime libraries
+├─ recomplauncher.json             RecompLauncher Easy Setup manifest
+├─ licenses/                       Upstream, DLL and embedded-runtime notices
+├─ PACKAGE-INFO.txt                Build time, hashes, runtime identities
+├─ THIRD-PARTY-DLLS.txt            Every bundled DLL with hash and package
+├─ README.md                       Portable-package notes
+└─ docs/EU_CUSA35792.md            Full technical and verification log
 ```
 
-The C++ tests are `EXCLUDE_FROM_ALL` targets in [gpu/CMakeLists.txt](gpu/CMakeLists.txt). For
-example:
+**Not included:** game packages, dumps, CPK files, saves, tests, logs, evidence, caches, staging files or the previous Python launcher.
 
-```bash
-ninja -C out/gpu gpu-platform-test && out/gpu/gpu-platform-test
+## RecompLauncher setup
+
+[RecompLauncher](https://github.com/elripalda/RecompLauncher) is an open-source launcher for recompilation and PC-port projects. The release root contains a **schema-validated** [`recomplauncher.json`](recomplauncher.json) manifest.
+
+| Manifest field | Value |
+| --- | --- |
+| Game input | Folder input, checked for `eboot.bin` + title ID `CUSA35792` |
+| Start command | `UO-EU-Launcher.exe --game {input:game} --state-dir {data} --autolaunch` |
+| Configuration | `{data}/vw.ini`, with the 17 real runtime settings and 720p/bilinear/borderless defaults |
+| Saves | `{data}/run/user/savedata` |
+| Actions | Open saves/log folders, plus standard RecompLauncher settings mapping |
+| Schema check | Official Draft-07 schema: **0 errors** · local import and headless autolaunch verified |
+
+**What works locally today:** add the extracted package folder as a local build/import in RecompLauncher; it can launch the port using the manifest and bundled runtimes.
+
+**What remains for public one-click setup:**
+
+1. Publish the package as a ZIP with `recomplauncher.json` at the archive root (for example `UnicornOverlordEU-v0.2.0-Windows-x64.zip`) to a real release host.
+2. List the project on RecompLauncher so it can download and install that release.
+
+No public download URL, release listing or one-click installer is claimed until that external publishing step is completed.
+
+## Graphics & performance
+
+### Graphics options
+
+| Feature | Values | Notes |
+| --- | --- | --- |
+| **Renderer** | Native (default) / shadPS4 fallback | Restart required |
+| **Render resolution** | `native` (1080p), `720p` (default), `900p`, `1800p`, `4K` | Native renderer; applied at launch. The runtime also accepts experimental `1440p` via configuration/CLI. |
+| **Aspect ratio** | `16:9` (default), `16:10`, `21:9` *, `32:9` * | *Experimental ultrawide; restart required |
+| **Display mode** | Windowed, Borderless, Fullscreen | Launcher default: Windowed / Fit screen. 1920×1080 borderless is the benchmark/RecompLauncher preset. |
+| **VSync / FPS limit** | On (default) / Off; Off (60), 50, 45, 40, 30 | Live |
+| **FSR 1** | Off (default) / On | Spatial EASU upscaling — runs only when the window is larger than the rendered image |
+| **RCAS / CAS** | On (default), strength 75% | Sharpening; when FSR 1 is off it acts as CAS. Live |
+| **Anime4K** | Off / Fast / Quality | Line-art upscaler; costs additional GPU time |
+| **In-game PC options** | 11 rows in System → Options | Plus in-engine gameplay toggles (True Zenoiran unlock, battle preview, battle timer freeze) |
+
+The **Insert** key (or **R3 + L2** on a controller) opens the runtime's own settings overlay. Remapped keys and buttons are stored as `key_map` / `pad_map` in `vw.ini`; the launcher preserves those entries.
+
+### Tutorial-battle benchmark
+
+<img src="docs/assets/performance-battle.png" alt="Tutorial battle FPS chart on Intel Iris Xe" width="100%">
+
+**Method:** verified saved tutorial-battle profile copied per run (original saves untouched), 1920×1080 borderless, identical load path, **15 s warmup excluded**, **35 s measured** (seven 5 s windows), no periodic frame dumps or input during measurement. Hardware: Intel Core i5-1235U, 16 GB RAM, Intel Iris Xe Graphics, Windows 11, Vulkan 1.3.280.
+
+| Configuration (1920×1080 borderless) | Build | Mean FPS | Median | 1% low (avg) | Worst frame |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Native 1080p | Release + LTO | 34.56 | 33.06 ms | 27.3 | 83.2 ms |
+| 900p + FSR 1 + RCAS | Release + LTO | 34.71 | 33.03 ms | 26.3 | 133.5 ms |
+| 720p bilinear | Release + LTO | 45.26 | 16.88 ms | 24.5 | 149.2 ms |
+| 720p + FSR 1 + RCAS | Release + LTO | 38.07 | 32.32 ms | 23.0 | 133.4 ms |
+| 540p + FSR 1 + RCAS | Release + LTO | 39.80 | 17.02 ms | 23.1 | 133.4 ms |
+| 720p + FSR 1 + RCAS | RelWithDebInfo, no LTO | 38.53 | 32.26 ms | 24.7 | 99.8 ms |
+| **720p bilinear — final default** | **RelWithDebInfo, no LTO** | **43.79** | **17.08 ms** | **28.8** | **116.2 ms** |
+
+- **Why 720p bilinear is the default:** it gives the best balance of average FPS, median frame time and readable UI on the tested Iris Xe. FSR 1 + RCAS at 720p is sharper in still images but adds GPU cost (~20% lower FPS); 540p FSR 1 is visibly softer and was not chosen just for a higher average; 900p + FSR 1 gave no meaningful gain over native 1080p.
+- **Native 1080p is sharper** (~34.6 FPS) and remains one setting away when image quality matters more than frame rate.
+- **Release/LTO showed no measurable win** over the RelWithDebInfo build for this workload, so the final runtime stays RelWithDebInfo. No unsafe fast-math or architecture-specific hacks are used.
+- **Stable 60 FPS was not reached** on this Iris Xe in the saved tutorial battle. The steady base is above 30 FPS; the remaining cost is primarily the ~3,650-draw 2D workload and VSync cadence.
+- Representative native captures show roughly **58–60 FPS in title/dialogue scenes** and **26–32 FPS in battle/menu captures** at 1920×1080. Those capture runs include input automation and frame dumps and are not a benchmark replacement.
+- The fixed shadPS4 fallback measures roughly **28–29 FPS** in title/story and **17–20 FPS** in battle on the same machine.
+
+> [!NOTE]
+> **Why is FSR 3.1 Frame Generation not included?**
+> AMD's FSR 3.1 Frame Generation requires per-pixel motion vectors, depth, camera jitter, reactive/transparency masks, **required separate UI composition**, and a FidelityFX DX12/Vulkan frame-generation swapchain. AMD also recommends interpolating from at least **60 FPS** pre-interpolation and advises against sub-30 base frame rates. This 2D sprite renderer/presenter produces none of those inputs and targets ~34–46 FPS. Implementing it would require new renderer-level sprite/UI motion-vector and presentation-swapchain work — not a toggle. The project therefore does **not** expose FSR 3.1 Frame Generation and does **not** pass off frame duplication or present smoothing as frame generation. Real spatial **FSR 1 + RCAS** and internal render-resolution control are the supported performance path. Full analysis: [`docs/EU_CUSA35792.md` §20.2](docs/EU_CUSA35792.md#202-frame-generation-precise-blocker-fsr-31-rejected).
+
+## Input & controls
+
+| Action | Keyboard / mouse | Gamepad |
+| --- | --- | --- |
+| Move (left stick) | `W A S D` | Left stick |
+| Battle-map camera (right stick) | Arrow keys | Right stick |
+| Menus | `W A S D`, arrows, mouse movement (pointer-directed D-pad pulses), wheel | D-pad / left stick |
+| Cross / confirm | `Space` or left click | Xbox `A` / DualShock 4 Cross |
+| Circle / cancel | `Left Shift` or right click | Xbox `B` / DualShock 4 Circle |
+| Square / Triangle | `E` / `Q` | Xbox `X` / `Y` · DualShock Square / Triangle |
+| L1 / R1 | `1` / `3` | LB / RB · L1 / R1 |
+| L2 / R2 | `R` / `F` | Triggers |
+| L3 / R3 | `Z` / `C` | Stick clicks |
+| D-pad | `I J K L` | D-pad |
+| Options | `Enter` | Xbox Menu / DualShock Options |
+| Touchpad | `Tab` (left) / `Backspace` (right) | Xbox Back / DualShock touchpad |
+| Keyboard legend | `F1` toggles the on-screen key table | — |
+| Runtime overlay | `Insert` | `R3 + L2` |
+
+- **Battle map:** the game's own glove cursor follows the mouse directly; left click selects or targets.
+- **Menus:** mouse movement and wheel notches are translated into **pointer-directed D-pad pulses**. This is not absolute hover/hit-testing — the game's menu code was not given a generic direct hit-test hook. Reversing mouse direction clears queued residual movement so equal down/up movement returns to the same item.
+- **Prompts:** button icons can follow the last active device (**Auto**) or be forced to **PlayStation**, **Xbox** or **Nintendo**. Keyboard/mouse input shows Xbox-letter sprites because the game has no keyboard sprite set; **F1** shows the full keyboard/mouse legend.
+- **Focus safety:** losing focus or opening the overlay clears held input state. Controller input is implemented through SDL3 (Xbox and DualShock mappings, hotplug/reconnect, remapping via `key_map`/`pad_map`). Physical Xbox and DualShock 4 hardware and audible audio quality were not available on the test machine and remain unverified by hardware testing.
+
+## Settings
+
+The Rust launcher exposes **17 real runtime settings**. Changes marked **Live** apply on the next frame; **Restart** options are read at launch and require stopping/relaunching the game.
+
+| Group | Key | Launcher default | Applies | Notes |
+| --- | --- | --- | --- | --- |
+| Display | `renderer` | `native` | Restart | `native` = verified EU native hooks; `shadps4` = fixed white-dome fallback |
+| Display | `display_mode` | `windowed` | Live | `windowed`, `borderless`, `fullscreen`; RecompLauncher preset uses `borderless` |
+| Display | `window_size` | `auto` | Live | Windowed height: Fit screen, 720p, 900p, 1080p, 1440p, 4K |
+| Display | `render_resolution` | `720p` | Restart | Native renderer only: Native 1080p, 720p, 900p, 1800p, 4K |
+| Display | `aspect_ratio` | `16:9` | Restart | Native renderer only: 16:9, 21:9 (experimental), 32:9 (experimental), 16:10 |
+| Display | `vsync` | `1` (on) | Live | FIFO presentation synchronized to the display |
+| Display | `fps_limit` | `0` (Off, 60) | Live | Also 50, 45, 40 or 30 |
+| Upscaling | `fsr1` | `0` (off) | Live | Spatial FSR 1 EASU; active when the window is larger than the rendered image |
+| Upscaling | `rcas` | `1` (on) | Live | RCAS when upscaling, CAS at matching/downscaling sizes |
+| Upscaling | `rcas_strength` | `75` | Live | 0 = sharpest, 100 = softest |
+| Upscaling | `anime4k` | `0` (off) | Live | 0 off, 1 Fast, 2 Quality |
+| Controls | `stick_dead_zone` | `15` | Live | 0–40% dead zone |
+| Controls | `button_icons` | Auto (`""`) | Live | `""` Auto, `playstation`, `xbox`, `nintendo` |
+| Advanced | `show_fps` | `0` (off) | Live | FPS overlay |
+| Advanced | `frames_queued` | `1` | Restart | GPU frames allowed ahead: 1, 2 or 0 (unbounded) |
+| Advanced | `deferred_readback` | `1` (on) | Restart | Deferred guest image readbacks |
+| Advanced | `stale_readback` | `1` (on) | Restart | Allow last completed readback copy |
+
+`vw.ini` also stores input remapping (`key_map`, `pad_map`); the launcher leaves those strings untouched. Settings live in `launcher\data\vw.ini` unless `--state-dir`, `--data-dir` or `RECOMPLAUNCHER_DATA` overrides the state location.
+
+## Save data & logs
+
+| Path (relative to state directory) | Contents |
+| --- | --- |
+| `vw.ini` | Runtime and launcher settings |
+| `state.json` | Last selected game folder / launcher state |
+| `logs\launch-*.log` | Launcher launch logs |
+| `run\logs\last_run.log` | Full runtime/helper log for the newest run |
+| `run\user\savedata\1\CUSA35792\` | Game profile: `GLOBALDATA`, `SAVEDATA1`, etc. |
+
+**Verified save flow:** title → New Game → prologue → tutorial battle → Stage Menu → Save → manual slot 01 → confirm Yes → slot 01 shows *Stage Prologue* data → quit/restart → title **Load Game** → slot 01 → Load? Yes → **saved tutorial-battle HUD restored**. Slot file remains the same across reload. Tested at both **1632×918** and **1920×1080 borderless**. Long-session stability and every story branch beyond the verified prologue/tutorial segment have not been exhaustively tested.
+
+## Architecture
+
+> [!NOTE]
+> **This is not an AOT static recompiler or an emulator.** The PS4 and PC share the x86-64 CPU architecture, so the game's own executable runs directly on the PC CPU. The port supplies the PS4 system services and GPU layer around it, applies verified per-build patches, and draws through Vulkan.
+
+```mermaid
+flowchart LR
+    D["Your merged EU dump<br/>CUSA35792 v01.05"] --> L["Rust launcher<br/>UO-EU-Launcher.exe"]
+    L -->|"SFO + eboot SHA-256"| V{"Identity valid?"}
+    V -->|"No"| E["Clear error + log"]
+    V -->|"Yes"| H["Frozen upstream helper<br/>runner/uo-runner.exe"]
+    H --> N["Native EU runtime<br/>upstream/out/vwport.exe"]
+    H -.->|"renderer=shadps4"| S["Fixed shadPS4 fallback<br/>reference/.../vwport.exe"]
+    N --> VK["Vulkan 1.3 presenter<br/>FSR 1 / RCAS / Anime4K"]
+    S --> VK
+    N --> I["SDL3 input + ImGui overlay<br/>mouse, keyboard, gamepads"]
+    L --> C["vw.ini · logs · saves"]
 ```
 
-To check that every system function a game imports is implemented, without starting it:
+### Runtime layers
+
+1. **Preparation (upstream scripts, run through the frozen helper):** reads `eboot.bin`, applies relocations, links bundled system modules (`libc`, `Fios2`, `NpToolkit2`, `NpCppWebApi`, `JobManager`) into the prepared image.
+2. **Loader (`src/probe.c`):** maps the prepared image, applies small per-build patches, and enters the original game code. On Europe `CUSA35792` it reports **0 missing imports**, **160 HLE symbols**, **29 graphics entries hooked**, 11 PC Options rows, Exit Game entries, the mouse hook and 25 button-icon groups.
+3. **Runtime (`src/runtime_*.c`):** PS4 services used by the game — threads, memory, files, audio, video decoding, controllers, saves, PSN stand-ins, and input/mouse handling.
+4. **Native renderer (`src/native_*.c`, `gpu/platform/`):** hooks the game's statically linked Gnmx graphics calls and draws with Vulkan. GPU shaders are translated to SPIR-V from your executable at first start; there is no full GPU emulation on this path.
+5. **Fallback renderer (`patches/shadps4-fill-shader-clear-fix.patch`):** vendored shadPS4 video core from upstream's `shadps4-edition` branch, used only if selected. The patch disables the `FillShaderClear` HLE fast path by default because the EU additive glow target accumulated to white.
+6. **Rust launcher (`launcher-rs/`):** `std`-only Rust binary; validates the game build, manages settings and launches/stops the frozen helper. The helper embeds the upstream Python runtime with PyInstaller, so the end user does not need Python installed.
+
+### Verified Europe address map
+
+The Europe build is supported through a checked map from the exact supplied **CUSA36381 v01.04** reference executable to the **CUSA35792 v01.05** EU executable:
+
+| Metric | Result |
+| --- | --- |
+| Reference `eboot.bin` | CUSA36381 v01.04 · 23,395,164 bytes · SHA-256 `DE8E4970AE6AB39278BD61CD7818D7844ADF934E1909E1356476A28D239414C4` |
+| Target `eboot.bin` | CUSA35792 v01.05 · 23,387,464 bytes · SHA-256 `ddb096891afa19a92f58b4ce4acb63cda7e6b7c71390a24ef214bb4cfbe2d02f` |
+| Unique code sites | **128 / 128** unique in both images |
+| Relations / BSS globals / verified ranges | **33 / 3 / 41** |
+| Imports | **720 / 720**, normalized hash `c0f43cab…26da8` |
+| Feature sites | native renderer 29 · render resolution 13 · aspect ratio 24 · button icons 1 · exit game 30 · mouse cursor 11 · options rows 9 · gameplay patches 8 · text wrap 3 |
+| Validation | `RESULT: PASS`; 15 map tests; regeneration stable; ambiguous, missing or non-unique sites are refused; no blind offset delta |
+
+Tools and map: [`upstream/tools/re/eu_cusa35792_map.json`](upstream/tools/re/eu_cusa35792_map.json) · [`upstream/tools/re/README.md`](upstream/tools/re/README.md). The map is generated from the two real executables; it does not reuse Dragon's Crown Pro code bytes or tables.
+
+### Repository layout
+
+| Path | Purpose |
+| --- | --- |
+| `upstream/` | Base port source (`hachi23/unicorn_overlord_pc` v1.8.0) + native EU mapping, input, mouse, overlay and EU profile changes |
+| `patches/` | Fallback renderer fix (`shadps4-fill-shader-clear-fix.patch`, applied to upstream's `shadps4-edition` branch) |
+| `launcher-rs/` | Pure-Rust launcher crate (`std` only) and unit tests |
+| `launcher/web/` | Embedded heraldic launcher UI (`index.html`, `style.css`, `app.js`), shared with the Rust binary |
+| `launcher/tests/` | Optional real-Edge UI QA script (`ui_smoke.mjs`, Node 22+) |
+| `recomplauncher.json` | Schema-validated RecompLauncher manifest |
+| `upstream/tools/re/` | EU map builder, validator, JSON map and tests |
+| `docs/EU_CUSA35792.md` | Complete session-by-session technical log and verification evidence |
+| `docs/DCP_REFERENCE_REVIEW.md` | Source-level review of the Dragon's Crown Pro PC architecture and transferable ideas |
+| `docs/assets/` | Compressed images used by this README |
+
+Build outputs such as `dist/UnicornOverlordEU-portable/`, `runner/`, `upstream/out/` and local verification captures under `docs/evidence/`, `logs/` and `dump/` are intentionally **not tracked in Git**. The repository contains source, mapping data, tests, documentation and README images only — never game files or saves.
+
+## Build from source
+
+### Prerequisites
+
+- **Windows / MSYS2 CLANG64** for the C/C++ native runtime: Clang, CMake, Ninja, pkg-config, Vulkan headers/loader, SDL3, FFmpeg, nasm, glslang.
+- **Rust + Cargo** for `launcher-rs` (the crate has no third-party Rust dependencies).
+- **Python 3.10+** for upstream preparation scripts, tests and map tooling; **PyInstaller 6.22.3** only when rebuilding the frozen helper.
+- **Orbis CLI v0.6.0** only for extracting/merging your own PS4 packages.
+- **Node 22+** (optional) for the real-Edge UI QA script.
+
+### 1. Native EU runtime
+
+From the MSYS2 CLANG64 shell:
 
 ```bash
-out/vwport out/boot-linked.bin --app0 <game folder> --check-imports
+pacman -Sy --noconfirm --needed git patch make tar xz \
+  mingw-w64-clang-x86_64-toolchain mingw-w64-clang-x86_64-cmake \
+  mingw-w64-clang-x86_64-ninja mingw-w64-clang-x86_64-pkgconf \
+  mingw-w64-clang-x86_64-python mingw-w64-clang-x86_64-nasm \
+  mingw-w64-clang-x86_64-vulkan-headers mingw-w64-clang-x86_64-vulkan-loader \
+  mingw-w64-clang-x86_64-glslang mingw-w64-clang-x86_64-sdl3 \
+  mingw-w64-clang-x86_64-ffmpeg
+
+cd upstream
+bash build.sh
 ```
 
-## How it works
+This builds `upstream/out/vwport.exe`. The upstream helper then prepares/caches the game image on launch. Manual preparation commands for development are:
 
-| Part | Where | What it does |
-|---|---|---|
-| Preparation | `scripts/` | Reads `eboot.bin`, applies its relocations and links the game's own system modules into one image (cached in `out/` between starts) |
-| Loader | `src/probe.c` | Loads the image, applies the per-game code patches (render resolution) and starts the game's code |
-| Runtime | `src/runtime_*.c` | The PS4 system functions: memory, threads, files, audio, video, controller, saves and services |
-| Renderer (experimental) | `src/native_rec.c`, `src/native_vk.c` | Hooks the game's graphics library (Gnmx), records each frame and draws it with Vulkan ([notes](docs/dev/NATIVE_RENDERER.md)) |
-| Shader translator | `src/native_shader.c`, `src/native_shader_spirv.c` | GCN shaders from `eboot.bin` to SPIR-V at the first start (`tools/native/ns_dump.c` from the command line) |
-| Graphics platform | `gpu/platform/` | Window, Vulkan device, presenter (FSR 1, CAS, Anime4K), and the PS4 libraries around drawing: GnmDriver, VideoOut, event queues |
-| In-game menu | `gpu/platform/vw_overlay.cpp` | The Dear ImGui menu and FPS overlay; settings in `gpu/platform/vw_settings.cpp` |
-| Per-game settings | `scripts/game_profiles.py` | Launch defaults and GPU workarounds for each title |
-| Mods and patches | `scripts/mods.py`, `scripts/mod_manager.py`, `scripts/mod_tools.py`, `scripts/patches.py` | GUI Mod Manager, Switch mod support, texture/authoring CLI, and XML patches ([Beginner's Modding Guide](docs/MODDING_GUIDE.md), [reference](docs/MODS.md)) |
-| Start program | `launcher/` | One-time setup (check and install the dump), then starts the game |
-| Game hooks | `src/unicorn_*.h` | Render size, button icon layouts |
+```bash
+python scripts/prepare.py    ../dump/CUSA35792-base --out ../run-eu/out
+python scripts/link_libc.py  ../dump/CUSA35792-base --out ../run-eu/out
+python scripts/link_modules.py ../dump/CUSA35792-base --out ../run-eu/out
+```
 
-Developer notes (state, open problems, reverse-engineering findings) are in
-[docs/dev/](docs/dev/): [handoff](docs/dev/unicorn/HANDOFF.md),
-[native settings research](docs/dev/unicorn/NATIVE_SETTINGS.md),
-[renderer](docs/dev/NATIVE_RENDERER.md) and [its tools](tools/native/README.md),
-[Ghidra tools](tools/re/README.md).
+### 2. Validate the EU map (optional)
 
-## Contributing
+If you have generated Ghidra-friendly ELFs for both builds:
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Bugs: open an issue with the bug report template and
-attach the run log.
+```bash
+cd upstream
+python tools/re/eu_map_tool.py \
+  --old ../re-cusa36381/re/eboot_ghidra.elf \
+  --new ../run-eu/re/eboot_ghidra.elf \
+  --map tools/re/eu_cusa35792_map.json
+python -m unittest tests.test_eu_map
+```
 
-## Credits
+### Fallback patch
 
-This port stands on the work of others. In order of descent:
+The fixed shadPS4 fallback is built from upstream's `shadps4-edition` branch with [`patches/shadps4-fill-shader-clear-fix.patch`](patches/shadps4-fill-shader-clear-fix.patch) applied:
 
-- **deadinside28**: [bloodborne_pc](https://github.com/deadinside28/bloodborne_pc), the original
-  native port that this approach comes from.
-- **Supermedo**: [bloodborne_pc for Windows](https://github.com/Supermedo/bloodborne_pc).
-- **Felipe Prado**: [gow3_pc](https://github.com/FelipePrado0/gow3_pc), the God of War III port
-  this repository was forked from.
-- **cuesta4**: [shadPS4 fork](https://github.com/cuesta4/shadPS4), for its GNM blend rewrite,
-  depth/stencil state and image aliasing fixes.
-- **shadPS4 team**: the [shadPS4](https://github.com/shadps4-emu/shadPS4) video core and shader
-  recompiler, which drew the game up to v1.5.2 and still does in the shadPS4 edition, and its PS4 function names and library layouts,
-  which the port still follows (see [gpu/VENDOR.txt](gpu/VENDOR.txt)).
-- **yogesh1239**: CI builds for Windows and Linux, run logs, contributing docs and templates.
-- **rufaswan**: [Web2D_Games](https://github.com/rufaswan/Web2D_Games), whose notes on
-  Vanillaware's sprite files (FMBS) made the Xbox and Nintendo button icons possible.
+```bash
+git clone -b shadps4-edition https://github.com/hachi23/unicorn_overlord_pc.git
+git -C unicorn_overlord_pc apply "<path-to-this-repo>/patches/shadps4-fill-shader-clear-fix.patch"
+```
 
+### 3. Rust launcher
 
-- **[XexuWilder](https://github.com/XexuWilder)** submitted portable launcher paths in [#116](https://github.com/hachi23/unicorn_overlord_pc/pull/116).
-- **[CozyM3dia](https://github.com/CozyM3dia)** submitted the native renderer’s Screen fit option in [#118](https://github.com/hachi23/unicorn_overlord_pc/pull/118).
+```powershell
+cd launcher-rs
+cargo test
+cargo build --release
+Copy-Item .\target\release\uo-eu-launcher.exe ..\UO-EU-Launcher.exe -Force
+```
 
-Libraries and tools used:
+The launcher has an embedded copy of `launcher/web/`; rebuild the binary after changing the UI. The frozen helper in `runner/` is built from `upstream/run.py` + `upstream/scripts` using PyInstaller 6.22.3 and is shipped already built in the portable release.
 
-| What | Used for |
-|---|---|
-| [LibAtrac9](https://github.com/Thealexbarney/LibAtrac9) | ATRAC9 audio decoding |
-| [FFmpeg](https://ffmpeg.org) | Movies (H.264/HEVC), MP3/AAC audio, PNG |
-| [SDL3](https://github.com/libsdl-org/SDL) | Window, keyboard and controllers |
-| [Dear ImGui](https://github.com/ocornut/imgui) | In-game menu and overlay |
-| [glslang](https://github.com/KhronosGroup/glslang) | Compiles the presenter's shaders at build time |
-| [SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools) | `spirv-val` checks the translated shaders in the tests |
-| [Vulkan](https://www.vulkan.org) headers and loader | Graphics API |
-| AMD FidelityFX FSR 1 and CAS | Upscaling and sharpening |
-| [Anime4K](https://github.com/bloc97/Anime4K) | Line-art restore and upscale (Image tab) |
-| [zlib](https://zlib.net) | Support library |
-| [DejaVu fonts](https://dejavu-fonts.github.io) | Menu font |
-| [Pillow](https://python-pillow.org), [PyInstaller](https://pyinstaller.org) | Launcher images and packaging |
+### Verification at a glance
 
-## License
+| Check | Result |
+| --- | --- |
+| EU map validation | 128/128 sites unique, 33/33 relations, 3/3 globals, 41/41 ranges; **PASS** |
+| Import check (EU + CUSA36381) | **0 missing** · 160 HLE symbols |
+| Native build smoke tests | `test_build` → `build: ok`; `pad-map-test` → PASS; platform test → ok |
+| Upstream Python suite | **245 tests** — only the 2 known Windows symlink-privilege `WinError 1314` errors, 31 skipped |
+| Rust launcher | `cargo test` **5/5**; release build success |
+| Real-Edge launcher UI QA | **46 PASS / 0 FAIL**, 13 screenshots, keyboard focus and responsive checks |
+| Launcher API/security checks | **7/7** raw checks pass; Host/Origin validation, body cap, JSON depth limit, settings persistence |
+| Portable release test | Passed from an external temp copy with **Python and MSYS2 removed from `PATH`**; native and shadPS4 fallback launch + Stop, validation, settings, `--autolaunch` |
+| Release hygiene | 1,362 files, 313,948,850 bytes; forbidden game-data/test/cache/log files: **0** |
 
-GNU GPL v2 or later ([LICENSE](LICENSE)). Third-party components keep their own licenses.
+## Troubleshooting
 
-Unicorn Overlord is a trademark of its owners. This project
-contains no game code or assets; it only runs a copy you dumped yourself.
+| Problem | What to do |
+| --- | --- |
+| **Folder validation fails** | Use the merged Europe `CUSA35792` **v01.05** folder. Verify `sce_sys\param.sfo` reports `CUSA35792`, `01.05`, and `eboot.bin` matches the hash above. Other regions and modified executables are refused. |
+| **"Cannot create 6080 MiB of guest memory / too little free memory"** | The PS4 guest reservation needs enough free RAM plus Windows pagefile commit headroom. Close memory-heavy apps, or increase the Windows paging file/commit limit, then relaunch. |
+| **Battle performance is lower than expected** | Confirm you are on the native renderer. Use Borderless 1920×1080, `720p` render resolution, FSR 1 off, VSync on, and close GPU-heavy background apps. Update your graphics driver. |
+| **White bloom/dome on the prologue** | You are likely on the old shadPS4 HLE path. Use the native renderer (default), or the bundled fixed shadPS4 fallback. Do not set `VW_FILL_SHADER_CLEAR=1` — that re-enables the faulty diagnostic path. |
+| **Mouse menu selection feels fast/slow** | Menu mouse movement is intentionally translated into D-pad pulses. Tunables: `VW_MENU_MOUSE_THRESHOLD` (points; default 14 at 918-high, clamped 4–80), `VW_MENU_REPEAT_MS` (80), `VW_MENU_WHEEL_REPEAT_MS` (70). |
+| **Controller does not respond** | Use a controller SDL3 recognizes as an Xbox or DualShock 4 layout; reconnect after launch. Set **Button icons** to Auto, Xbox, PlayStation or Nintendo. Physical hardware compatibility is still awaiting wider testing. |
+| **Where did the game crash?** | Check `launcher\data\logs\` and `launcher\data\run\logs\last_run.log`. For the portable launch, run `UO-EU-Launcher.exe --no-open --game "<dump>" --serve-seconds 30` for a headless API/log check. |
+| **I want a fully self-contained launcher** | The launcher app is Rust-only; the frozen upstream helper embeds Python because the upstream preparation pipeline is Python. No external Python installation is needed, but the toolchain is not 100% Rust. |
+
+## Known limitations
+
+- **60 FPS is not reached** in the saved tutorial battle on Intel Iris Xe (best steady average ~43.8–45.3 FPS at 720p bilinear). Title and dialogue scenes are much lighter (~58–60 FPS). Results on other GPUs will vary.
+- **No FSR 3.1 Frame Generation** — missing motion-vector/depth/UI-mask/swapchain inputs in this 2D renderer; see the note above.
+- **Menu mouse navigation is pointer-directed D-pad movement**, not direct hover/hit-testing. The battle-map glove cursor is direct.
+- **Keyboard/mouse prompts use Xbox-letter sprites** plus the F1 legend, because the game has no keyboard glyph set.
+- **EU text-language switching is unavailable** (`text_language=false`). The EU dump ships English, French, Italian, German and Spanish; the Asia text-language slots belong to `CUSA36381`.
+- **Physical controller hardware and audible audio quality remain unverified** on the build machine. WASAPI initialization and keyboard/mouse + scripted input were verified.
+- **Coverage is limited to the verified flow** — prologue, story scenes, tutorial battle, Stage Menu, manual save slot 01, restart and Load Game. The whole campaign has not been exhaustively played end-to-end.
+- **Helper transparency** — `UO-EU-Launcher.exe` is pure Rust, but `runner\uo-runner.exe` is a frozen copy of the upstream Python preparation/launch pipeline. Pillow is not bundled, so the optional game-save icon conversion to a window icon is skipped.
+- **RecompLauncher one-click install** requires publishing a release ZIP and listing the project; local import works now.
+- **Dump and region lock** — only Europe `CUSA35792` v01.05 is accepted by this release. Do not use the Asia `CUSA36381` dump as your game folder.
+
+## Credits & acknowledgements
+
+### Game
+
+- **Unicorn Overlord** — developed by **Vanillaware**, published by **ATLUS** and **SEGA**. © ATLUS / © SEGA. All game content, artwork, characters, music and trademarks belong to their respective owners. This repository contains no game assets; screenshots are included solely to document the port's functionality.
+
+### Base PC port
+
+- **[hachi23/unicorn_overlord_pc](https://github.com/hachi23/unicorn_overlord_pc)** — upstream Unicorn Overlord PC port (v1.8.0, `55dc923`): preparation pipeline, PS4 runtime services, native Vulkan renderer, settings/input framework, overlay, `shadps4-edition` branch, packaging scripts and tests. Licensed **GPL-2.0-or-later**.
+- **[Rinkarious/unicorn_overlord_ps4-eu-pc](https://github.com/Rinkarious/unicorn_overlord_ps4-eu-pc)** — the base fork used for this Europe project.
+
+### Emulation, graphics & tooling
+
+- **[shadPS4](https://github.com/shadps4-emu/shadPS4)** contributors — the vendored `video_core`, `shader_recompiler` and PS4 GnmDriver/VideoOut components at commit `b4e7ae776071ceb1dd35004577a8719481e1d258` used by the fixed fallback renderer. Licensed **GPL-2.0-or-later**.
+- **AMD GPUOpen / FidelityFX** — spatial **FSR 1 (EASU)** and **RCAS/CAS** integrated in the runtime presenter, and the official FSR 3.1 documentation used to evaluate and reject an invalid frame-generation integration. FSR 3.1 Frame Generation is not included.
+- **[elripalda/RecompLauncher](https://github.com/elripalda/RecompLauncher)** — RecompLauncher manifest schema, developer documentation and Easy Setup workflow. RecompLauncher is **GPL-3.0**; its manifest schema and conventions were used as a reference, not bundled as a binary.
+- **[saulob/dragons-crown-pro-pc](https://github.com/saulob/dragons-crown-pro-pc)** — architecture and engineering reference. Its source showed that a sibling Vanillaware PC port uses native x86-64 game code plus a shadPS4-derived video core, and its per-build identity/capability-gating discipline informed the EU workflow. No Dragon's Crown Pro code, byte patterns, tables or assets were copied. Licensed **GPL-2.0-or-later**.
+- **[Antti/orbis](https://github.com/Antti/orbis)** contributors — Orbis CLI v0.6.0, used offline to extract, verify and merge the user's own PS4 packages. Not bundled with the release.
+- **SDL3**, **FFmpeg**, **Vulkan Loader**, **Dear ImGui**, **FreeType**, **Cairo**, **Pango**, **HarfBuzz**, **libpng/JPEG/WebP**, **zlib**, **Zstandard**, **OpenSSL**, **libffi**, **Tcl/Tk**, **Expat** and other bundled MSYS2 CLANG64 libraries — credited with their license texts under `licenses/dlls/` and `licenses/python-runtime/` in the release.
+- **LibAtrac9**, **Python**, **PyInstaller**, **LLVM/Clang**, **MSYS2**, **CMake**, **Ninja** and the **Rust** standard library — build and embedded-runtime components acknowledged in the source tree and license notices.
+
+### Project-specific Europe work
+
+- **Europe CUSA35792 v01.05 support** — EU build profile, reproducible CUSA36381 v01.04 → CUSA35792 v01.05 address map (128 unique sites, 33 relations, 3 globals, 41 ranges) and verified native hooks.
+- **Native input & UI experience** — F1 keyboard legend, mouse/wheel menu navigation, direct battle-map glove cursor, active-device prompt switching, focus-loss cleanup and input remapping compatibility.
+- **Rust launcher & release** — pure-Rust standard-library launcher with embedded heraldic UI, game identity validation, 17-setting persistence, launch/stop/log streaming, API hardening, portable packaging and RecompLauncher integration.
+- **Fallback correctness** — root-cause investigation and targeted `FillShaderClear` HLE fallback for the Europe white-dome/bloom artifact.
+
+Special thanks to the PS4 homebrew, preservation and recompilation communities whose open tooling and documentation made this work possible.
+
+## License & legal
+
+- Original project code and modifications are licensed under **GNU General Public License v2.0 or later** (`GPL-2.0-or-later`). See [`upstream/LICENSE`](upstream/LICENSE) and `licenses/upstream-GPL-2.0.txt` in the release.
+- Bundled library and embedded-runtime license notices are in the release `licenses/` directory and listed in `THIRD-PARTY-DLLS.txt`.
+- **No game data is provided or licensed here.** You must use your own legally dumped copy of Unicorn Overlord for Europe. Do not upload, share or redistribute PKG files, extracted game data, CPK archives or saves.
+- This is an unofficial, non-commercial fan project and is not affiliated with or endorsed by ATLUS, SEGA, Vanillaware, Sony Interactive Entertainment, AMD, shadPS4 or the upstream port authors.
+
+<p align="center"><sub>Full technical history, evidence logs and session notes: <a href="docs/EU_CUSA35792.md">docs/EU_CUSA35792.md</a></sub></p>

@@ -1,24 +1,40 @@
-out/
-__pycache__/
-user/
-*.mp4
-vw.ini
-pgo/
-*.png
-last_run.log
-dist/
-perf.data
-mods.json
-patches.json
-launcher.json
-# Local leftovers: patch backups and generated SPIR-V
-*.orig
-/*.spv
-
-# Run directories: files derived from the game dumps, saves and settings (never commit)
-run_uo/
-
-# Game dumps and packages (never commit; see CONTRIBUTING.md)
+# Local game data and user data - never commit these
 *.pkg
-/CUSA*/
-shadps4-edition/
+*.PKG
+*.cpk
+*.CPK
+dump/
+run-eu/
+re-cusa36381/
+user/
+user-eu/
+user-eu-*/
+reference/
+tools/
+dist/
+runner/
+.agent/
+logs/
+docs/evidence/
+UO-EU-Launcher.exe
+launcher/data/
+launcher/__pycache__/
+
+# Build outputs and caches
+upstream/out/
+upstream/user/
+upstream/gpu/out/
+upstream/gpu-release*/
+upstream/gpu-rwdi*/
+launcher-rs/target/
+**/__pycache__/
+*.pyc
+*.pyo
+*.bak-*
+target/
+
+# OS / editor noise
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp

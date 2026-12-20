@@ -1,0 +1,30 @@
+﻿diff --git a/gpu/shadps4/video_core/renderer_vulkan/vk_shader_hle.cpp b/gpu/shadps4/video_core/renderer_vulkan/vk_shader_hle.cpp
+index 398f8eb..17af6b3 100644
+--- a/gpu/shadps4/video_core/renderer_vulkan/vk_shader_hle.cpp
++++ b/gpu/shadps4/video_core/renderer_vulkan/vk_shader_hle.cpp
+@@ -1,6 +1,7 @@
+ // SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
++#include <cstdlib>
+ #include "shader_recompiler/info.h"
+ #include "video_core/renderer_vulkan/vk_rasterizer.h"
+ #include "video_core/renderer_vulkan/vk_runtime.h"
+@@ -244,7 +245,16 @@ static constexpr u64 FILL_SHADER_HASH = 0x2ba388c6;
+ // tiling: every texel is the same) without either. Vega 8 battle map: GPU 7.4 ms per frame less.
+ static bool ExecuteFillShaderHLE(const Shader::Info& info, const AmdGpu::ComputeProgram& cs_program,
+                                  Rasterizer& rasterizer) {
+-    if (VwToggle::Disabled(VwToggle::FillShaderClear) || info.buffers.size() != 3 ||
++    // vw (EU shadPS4 fallback): off by default. The clearColorImage fast path leaves the 320x180
++    // additive glow target effectively uncleared before the prologue story glow pass, which then
++    // renders as a white dome; the real compute fill + buffer upload path is correct.
++    // VW_FILL_SHADER_CLEAR=1 re-enables this HLE for diagnostics / performance experiments.
++    static const bool vw_fill_clear_enabled = [] {
++        const char* env = std::getenv("VW_FILL_SHADER_CLEAR");
++        return env && env[0] == '1';
++    }();
++    if (!vw_fill_clear_enabled || VwToggle::Disabled(VwToggle::FillShaderClear) ||
++        info.buffers.size() != 3 ||
+         cs_program.num_thread_x.full != 64) {
+         return false;
+     }

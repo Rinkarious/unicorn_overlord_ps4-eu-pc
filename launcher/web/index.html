@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b1019">
+  <title>Unicorn Overlord — Europe launcher</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23131a28'/%3E%3Cpath d='M16 5l8 3v8c0 5-4 8-8 6-4 2-8-1-8-6V8z' fill='%237a2824' stroke='%23e2c17f' stroke-width='1.5'/%3E%3Cpath d='M17 9c-2 4-2 8 0 12 1-4 2-7 3-10-1 1-2 0-3-2z' fill='%23e2c17f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to launcher</a>
+  <div class="page">
+    <header class="hero">
+      <div class="hero-inner">
+        <div class="brand">
+          <svg class="crest" viewBox="0 0 64 76" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="crest-gold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f8e7b5"/>
+                <stop offset=".55" stop-color="#d9b467"/>
+                <stop offset="1" stop-color="#93702f"/>
+              </linearGradient>
+              <linearGradient id="crest-crimson" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#96312e"/>
+                <stop offset="1" stop-color="#48161a"/>
+              </linearGradient>
+            </defs>
+            <path d="M32 2 L58 11 V37 C58 54 47 65 32 73 C17 65 6 54 6 37 V11 Z" fill="url(#crest-crimson)" stroke="url(#crest-gold)" stroke-width="2.2"/>
+            <path d="M32 8 L52 15 V37 C52 50 44 59 32 66 C20 59 12 50 12 37 V15 Z" fill="none" stroke="#efd49a" stroke-opacity=".5" stroke-width="1"/>
+            <path d="M35 15 C30 26 30 40 35 52 C37 42 41 30 43 20 C40 22 37 20 35 15 Z" fill="url(#crest-gold)"/>
+            <path d="M32 49 L32 59" stroke="url(#crest-gold)" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="26" cy="23" r="1.6" fill="#f8e7b5"/>
+            <circle cx="24.5" cy="31" r="1.1" fill="#f8e7b5"/>
+            <circle cx="25" cy="39" r=".9" fill="#f8e7b5"/>
+          </svg>
+          <div class="brand-copy">
+            <p class="eyebrow">Europe build · CUSA35792 · local PC port</p>
+            <h1>Unicorn Overlord</h1>
+            <p class="subtitle" id="identity-summary">Europe · CUSA35792 · v01.00/01.05 — checking build…</p>
+          </div>
+        </div>
+        <div class="hero-status">
+          <span class="pill" id="probe-pill" title="Renderer executable">native · EU hooks verified</span>
+          <span class="pill state" id="state-pill" role="status" aria-live="polite">Loading…</span>
+        </div>
+      </div>
+      <div class="hero-rule" aria-hidden="true"><span></span></div>
+    </header>
+
+    <main id="main" class="layout">
+      <section class="card card-wide" id="game-card" aria-labelledby="game-heading">
+        <div class="card-head">
+          <div>
+            <p class="kicker">Step 1</p>
+            <h2 id="game-heading">Game build</h2>
+          </div>
+          <span class="badge" id="build-badge">Not validated</span>
+        </div>
+        <label class="field-label" for="game-dir">Extracted Europe dump folder</label>
+        <div class="row path-row">
+          <input type="text" id="game-dir" placeholder="Folder with eboot.bin, sce_module, sce_sys and Unicorn.CPK (e.g. dump\CUSA35792-base)" autocomplete="off" spellcheck="false">
+          <button id="btn-validate" class="btn" type="button">Validate folder</button>
+          <button id="btn-save-path" class="btn primary" type="button">Use this folder</button>
+        </div>
+        <ul class="identity-lines" id="identity-lines" aria-live="polite"></ul>
+        <dl class="meta" id="identity-meta"></dl>
+        <p class="probe-line" id="probe-line"></p>
+      </section>
+
+      <section class="card launch-card" id="control-card" aria-labelledby="launch-heading">
+        <div class="card-head">
+          <div>
+            <p class="kicker">Step 2</p>
+            <h2 id="launch-heading">Play</h2>
+          </div>
+          <span class="run-status" id="run-status" role="status" aria-live="polite">Not running</span>
+        </div>
+        <div class="launch-row">
+          <button id="btn-launch" class="btn primary big" type="button">Launch game</button>
+          <button id="btn-stop" class="btn danger big" type="button" disabled>Stop game</button>
+        </div>
+        <p class="hint" id="launch-message" role="status" aria-live="polite"></p>
+        <p class="hint quiet" id="launch-hint">Rust launcher: starts the verified native EU build under <code>upstream/out/</code> through the bundled runner; the fixed shadPS4-edition build is selectable as a fallback in Settings.</p>
+        <ul class="play-notes">
+          <li>The game opens in its own window; keep this page open to follow the log or stop it.</li>
+          <li>Live settings apply on the next frame; restart settings apply on the next launch.</li>
+          <li>Save data stays in the game profile used by the port.</li>
+        </ul>
+      </section>
+
+      <section class="card card-wide" id="settings-card" aria-labelledby="settings-heading">
+        <div class="card-head">
+          <div>
+            <p class="kicker">Runtime configuration</p>
+            <h2 id="settings-heading">Settings</h2>
+          </div>
+          <div class="row tight">
+            <button id="btn-reset" class="btn" type="button">Reset to defaults</button>
+            <button id="btn-save-settings" class="btn primary" type="button">Save settings</button>
+          </div>
+        </div>
+        <p class="hint" id="settings-message" role="status" aria-live="polite">Changes marked <em>live</em> apply on the next frame; <em>restart</em> options are read at launch.</p>
+        <p class="config-line">Stored in <code id="config-path">vw.ini</code></p>
+        <div id="settings-groups" class="settings-grid"></div>
+      </section>
+
+      <section class="card" id="controls-card" aria-labelledby="controls-heading">
+        <p class="kicker">Input</p>
+        <h2 id="controls-heading">Controls</h2>
+        <div class="two-col">
+          <div>
+            <h3>Keyboard defaults</h3>
+            <table class="kv" id="keyboard-table"></table>
+          </div>
+          <div>
+            <h3>Gamepad defaults</h3>
+            <table class="kv" id="gamepad-table"></table>
+          </div>
+        </div>
+        <p class="hint">Default mappings read by the port's input layer. The runtime also stores remapped keys and buttons in <code>vw.ini</code> as <code>key_map</code> / <code>pad_map</code>; this launcher leaves those strings alone.</p>
+      </section>
+
+      <section class="card" id="unavailable-card" aria-labelledby="unavailable-heading">
+        <p class="kicker">Honest limits</p>
+        <h2 id="unavailable-heading">Europe build limits</h2>
+        <ul class="unavailable" id="unavailable-list"></ul>
+        <div class="note-box">
+          <p class="hint" id="fsr-note"></p>
+        </div>
+      </section>
+
+      <section class="card card-wide" id="log-card" aria-labelledby="log-heading">
+        <div class="card-head">
+          <div>
+            <p class="kicker">Diagnostics</p>
+            <h2 id="log-heading">Newest run log</h2>
+          </div>
+          <span class="hint log-source" id="log-source"></span>
+        </div>
+        <pre id="log-tail" class="log" aria-label="Newest run log" tabindex="0"></pre>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Local launcher · listens on 127.0.0.1 only · Europe CUSA35792 · verified native EU runtime under <code>upstream/</code> (fixed shadPS4 fallback selectable in Settings)</p>
+    </footer>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

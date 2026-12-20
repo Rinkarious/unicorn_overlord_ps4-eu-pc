@@ -1,0 +1,247 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Unicorn Overlord Europe PC Port",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your extracted, merged Unicorn Overlord Europe dump folder (CUSA35792 v01.05: eboot.bin, sce_module, sce_sys, Unicorn.CPK).",
+      "help": "Use the folder produced from your own Europe v1.00 base package and v1.05 update package. Other regions, unmerged v1.00, and modified eboots are refused.",
+      "role": "game",
+      "formats": [{ "type": "folder" }],
+      "check": { "file": "eboot.bin", "ids": ["CUSA35792"] }
+    }
+  ],
+  "start": {
+    "program": ["UO-EU-Launcher.exe"],
+    "args": ["--game", "{input:game}", "--state-dir", "{data}", "--autolaunch"]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/vw.ini" }],
+      "new": {
+        "display_mode": "borderless",
+        "window_size": "auto",
+        "vsync": "1",
+        "fps_limit": "0",
+        "fsr1": "0",
+        "rcas": "1",
+        "rcas_strength": "75",
+        "anime4k": "0",
+        "show_fps": "0",
+        "frames_queued": "1",
+        "deferred_readback": "1",
+        "stale_readback": "1",
+        "stick_dead_zone": "15",
+        "renderer": "native",
+        "render_resolution": "720p",
+        "aspect_ratio": "16:9",
+        "button_icons": "xbox"
+      }
+    }
+  ],
+  "saves": ["{data}/run/user/savedata"],
+  "folders": {
+    "saves": [{ "path": "{data}/run/user/savedata" }],
+    "logs": [{ "path": "{data}/logs" }, { "path": "{data}/run" }]
+  },
+  "settings": [
+    {
+      "id": "display_mode", "group": "Display", "in": "main",
+      "label": "Display mode",
+      "help": "Borderless fills the desktop without changing its mode; Windowed uses Window size; Fullscreen is exclusive.",
+      "choices": [
+        { "label": "Windowed", "set": { "display_mode": "windowed" } },
+        { "label": "Borderless", "set": { "display_mode": "borderless" } },
+        { "label": "Fullscreen", "set": { "display_mode": "fullscreen" } }
+      ],
+      "defaults": { "display_mode": "borderless" }
+    },
+    {
+      "id": "window_size", "group": "Display", "in": "main",
+      "label": "Window size (windowed)",
+      "help": "The window height in Windowed mode; Fit screen uses the largest window that fits.",
+      "choices": [
+        { "label": "Fit screen", "set": { "window_size": "auto" } },
+        { "label": "720p", "set": { "window_size": "720p" } },
+        { "label": "900p", "set": { "window_size": "900p" } },
+        { "label": "1080p", "set": { "window_size": "1080p" } },
+        { "label": "1440p", "set": { "window_size": "1440p" } },
+        { "label": "4K", "set": { "window_size": "4K" } }
+      ],
+      "defaults": { "window_size": "auto" },
+      "when": { "display_mode": "windowed" }
+    },
+    {
+      "id": "renderer", "group": "Display", "in": "main",
+      "label": "Renderer",
+      "help": "Native is the verified native EU runtime. shadPS4 fallback uses the preserved fixed white-dome-fix executable.",
+      "choices": [
+        { "label": "Native (EU hooks verified)", "set": { "renderer": "native" } },
+        { "label": "shadPS4 fallback (white-dome fix)", "set": { "renderer": "shadps4" } }
+      ],
+      "defaults": { "renderer": "native" }
+    },
+    {
+      "id": "render_resolution", "group": "Quality", "in": "main",
+      "label": "Render resolution",
+      "help": "Native renderer only. The size the game is drawn at before FSR 1 upscales it to the window. 720p is the recommended balance on integrated GPUs; higher settings supersample.",
+      "choices": [
+        { "label": "720p (recommended)", "set": { "render_resolution": "720p" } },
+        { "label": "900p", "set": { "render_resolution": "900p" } },
+        { "label": "1080p (native)", "set": { "render_resolution": "native" } },
+        { "label": "1800p", "set": { "render_resolution": "1800p" } },
+        { "label": "4K", "set": { "render_resolution": "4K" } }
+      ],
+      "defaults": { "render_resolution": "720p" }
+    },
+    {
+      "id": "aspect_ratio", "group": "Quality", "in": "main",
+      "label": "Aspect ratio",
+      "help": "Native renderer only. 21:9 and 32:9 are experimental ultrawide ratios; 16:10 is for Steam Deck / WUXGA.",
+      "choices": [
+        { "label": "16:9", "set": { "aspect_ratio": "16:9" } },
+        { "label": "16:10", "set": { "aspect_ratio": "16:10" } },
+        { "label": "21:9 (experimental)", "set": { "aspect_ratio": "21:9" } },
+        { "label": "32:9 (experimental)", "set": { "aspect_ratio": "32:9" } }
+      ],
+      "defaults": { "aspect_ratio": "16:9" }
+    },
+    {
+      "id": "fsr1", "group": "Upscaling", "in": "main",
+      "label": "FSR 1 upscaling",
+      "help": "AMD FidelityFX Super Resolution 1 (EASU) upscales the rendered image to the window. Sharper than bilinear, but the extra pass cost about 20% on Intel Iris Xe; bilinear is the faster default.",
+      "choices": [
+        { "label": "Off (bilinear, faster default)", "set": { "fsr1": "0" } },
+        { "label": "On (FSR 1 EASU + RCAS, sharper)", "set": { "fsr1": "1" } }
+      ],
+      "defaults": { "fsr1": "0" }
+    },
+    {
+      "id": "rcas", "group": "Upscaling", "in": "main",
+      "label": "RCAS sharpening",
+      "help": "FidelityFX RCAS sharpening with FSR 1, or alone at matching size.",
+      "choices": [
+        { "label": "On", "set": { "rcas": "1" } },
+        { "label": "Off", "set": { "rcas": "0" } }
+      ],
+      "defaults": { "rcas": "1" }
+    },
+    {
+      "id": "rcas_strength", "group": "Upscaling", "in": "main",
+      "label": "RCAS strength",
+      "help": "0 is the sharpest, 100 the softest.",
+      "slider": { "key": "rcas_strength", "min": 0, "max": 100, "step": 5, "format": "%d" },
+      "defaults": { "rcas_strength": "75" }
+    },
+    {
+      "id": "anime4k", "group": "Upscaling", "in": "main",
+      "label": "Anime4K line-art upscaler",
+      "help": "Redraws line art sharper before FSR 1; costs GPU time per frame.",
+      "choices": [
+        { "label": "Off", "set": { "anime4k": "0" } },
+        { "label": "Fast", "set": { "anime4k": "1" } },
+        { "label": "Quality", "set": { "anime4k": "2" } }
+      ],
+      "defaults": { "anime4k": "0" }
+    },
+    {
+      "id": "vsync", "group": "Display", "in": "main",
+      "label": "VSync",
+      "help": "On presents with the display refresh (FIFO).",
+      "choices": [
+        { "label": "On", "set": { "vsync": "1" } },
+        { "label": "Off", "set": { "vsync": "0" } }
+      ],
+      "defaults": { "vsync": "1" }
+    },
+    {
+      "id": "fps_limit", "group": "Display", "in": "main",
+      "label": "FPS limit",
+      "help": "Fewer frames for less GPU work; the game keeps its normal speed.",
+      "choices": [
+        { "label": "Off (60)", "set": { "fps_limit": "0" } },
+        { "label": "50", "set": { "fps_limit": "50" } },
+        { "label": "45", "set": { "fps_limit": "45" } },
+        { "label": "40", "set": { "fps_limit": "40" } },
+        { "label": "30", "set": { "fps_limit": "30" } }
+      ],
+      "defaults": { "fps_limit": "0" }
+    },
+    {
+      "id": "button_icons", "group": "Controls", "in": "main",
+      "label": "Button icons",
+      "help": "Prompt icons in game. Auto follows the last active device; keyboard/mouse shows Xbox-letter prompts because the game has no keyboard sprites.",
+      "choices": [
+        { "label": "Auto (last active device)", "set": { "button_icons": "" } },
+        { "label": "Xbox", "set": { "button_icons": "xbox" } },
+        { "label": "PlayStation", "set": { "button_icons": "playstation" } },
+        { "label": "Nintendo", "set": { "button_icons": "nintendo" } }
+      ],
+      "defaults": { "button_icons": "xbox" }
+    },
+    {
+      "id": "stick_dead_zone", "group": "Controls", "in": "main",
+      "label": "Stick dead zone",
+      "help": "Ignores stick travel near the centre so resting sticks do not drift.",
+      "slider": { "key": "stick_dead_zone", "min": 0, "max": 40, "step": 1, "format": "%d" },
+      "defaults": { "stick_dead_zone": "15" }
+    },
+    {
+      "id": "show_fps", "group": "Advanced", "in": "main",
+      "label": "FPS overlay",
+      "help": "Performance overlay on the game window.",
+      "choices": [
+        { "label": "Off", "set": { "show_fps": "0" } },
+        { "label": "On", "set": { "show_fps": "1" } }
+      ],
+      "defaults": { "show_fps": "0" }
+    },
+    {
+      "id": "frames_queued", "group": "Advanced", "in": "main", "advanced": true,
+      "label": "Frames queued ahead",
+      "help": "Frames the GPU command thread may queue ahead. Read at start.",
+      "choices": [
+        { "label": "1", "set": { "frames_queued": "1" } },
+        { "label": "2", "set": { "frames_queued": "2" } },
+        { "label": "Unbounded", "set": { "frames_queued": "0" } }
+      ],
+      "defaults": { "frames_queued": "1" }
+    },
+    {
+      "id": "deferred_readback", "group": "Advanced", "in": "main", "advanced": true,
+      "label": "Deferred image readback",
+      "help": "Reads guest image readbacks later instead of stalling. Read at start.",
+      "choices": [
+        { "label": "On", "set": { "deferred_readback": "1" } },
+        { "label": "Off", "set": { "deferred_readback": "0" } }
+      ],
+      "defaults": { "deferred_readback": "1" }
+    },
+    {
+      "id": "stale_readback", "group": "Advanced", "in": "main", "advanced": true,
+      "label": "Stale readback",
+      "help": "Readbacks may use the last completed copy. Read at start.",
+      "choices": [
+        { "label": "On", "set": { "stale_readback": "1" } },
+        { "label": "Off", "set": { "stale_readback": "0" } }
+      ],
+      "defaults": { "stale_readback": "1" }
+    }
+  ],
+  "actions": [
+    { "id": "saves", "label": "Open Saves Folder", "help": "Where the game writes its save data.", "open": "saves" },
+    { "id": "logs", "label": "Open Logs Folder", "help": "Run logs and launch logs for support.", "open": "logs" }
+  ],
+  "system": {
+    "windows": { "version": "10", "graphics": { "vulkan": "1.3" } },
+    "minimum": {
+      "os": "Windows 10 or 11 x64",
+      "gpu": "Vulkan 1.3 graphics card (tested: Intel Iris Xe, driver 101.5542)",
+      "ram": "16 GB"
+    },
+    "notes": "Tested on Intel Iris Xe (Vulkan 1.3.280) with the Europe CUSA35792 v01.05 dump. Physical controllers and audible audio quality are unverified; keyboard/mouse is the verified input. FSR 3.1 frame generation is not offered; spatial FSR 1 + RCAS and lower internal render resolutions are the supported performance path."
+  }
+}

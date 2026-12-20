@@ -1,0 +1,17 @@
+[package]
+name = "uo-eu-launcher"
+version = "0.2.0"
+edition = "2021"
+description = "Unicorn Overlord Europe (CUSA35792) native launcher"
+license = "GPL-2.0-or-later"
+
+[[bin]]
+name = "uo-eu-launcher"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
