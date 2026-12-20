@@ -7,16 +7,20 @@
  *   Enter Options, Tab left touchpad, Backspace right touchpad,
  *   IJKL d-pad (I up, K down, J left, L right).
  * Arrow keys drive the d-pad in menus and the right stick (camera) on the battle map.
- * Mouse menus: move the pointer to navigate, left click confirms (Cross), right click
- * cancels (Circle), the wheel scrolls up/down. On the battle map the mouse moves the
- * game's glove cursor instead. Keyboard/mouse play shows Xbox-letter prompts; F1 shows
- * the keys. The prompts follow the last active input device (keyboard, Xbox, PlayStation,
- * Nintendo).
+ * Mouse: the game window captures the pointer while focused (relative motion, like an analog
+ * stick that never stops at a screen edge). In menus, mouse travel pushes a virtual left stick
+ * for a proportional time: threshold points of travel hold it pushed for one natural stick
+ * repeat, so a longer movement travels through the menu the way holding the stick does.
+ * Left click confirms (Cross), right click cancels (Circle), the wheel scrolls up/down. On
+ * the battle map the mouse moves the game's glove cursor directly. F1 shows the keys; F2
+ * toggles the in-game keyboard icon bar. Controller prompts follow the last active input
+ * device (keyboard, Xbox, PlayStation, Nintendo); keyboard/mouse play shows the game's
+ * Xbox-letter fallback prompts plus the keyboard icon bar.
  *
  * Menu mouse tunables (environment, else key in VW_CONFIG's vw.ini, else default):
- *   menu_mouse_threshold=  VW_MENU_MOUSE_THRESHOLD  points at a 918-high window, 4..80 (14)
- *   menu_mouse_repeat_ms=  VW_MENU_REPEAT_MS        D-pad pulse cooldown, 20..500 (80)
- *   menu_wheel_repeat_ms=  VW_MENU_WHEEL_REPEAT_MS  wheel pulse cooldown, 20..500 (70)
+ *   menu_mouse_threshold=  VW_MENU_MOUSE_THRESHOLD  points at a 918-high window per stick step, 4..80 (24)
+ *   menu_mouse_repeat_ms=  VW_MENU_REPEAT_MS        stick hold per step, 20..500 (150)
+ *   menu_wheel_repeat_ms=  VW_MENU_WHEEL_REPEAT_MS  wheel D-pad pulse cooldown, 20..500 (70)
  * Relative motion is scaled by the focused window height / 918 so sensitivity is the same
  * at 1632x918 and 1920x1080. */
 #define _GNU_SOURCE
@@ -82,6 +86,18 @@ static uint64_t map_cursor_last_us;
 void runtime_mouse_map_active(int active) {
     __atomic_store_n(&map_cursor_last_us, active ? now_us() : 0, __ATOMIC_RELAXED);
 }
+/* While the window switches to relative mouse capture (focus gain, overlay close) the pointer is
+ * warped to the centre; SDL may report that jump as relative motion. Drop relative motion for a
+ * short moment after the switch (gpu/platform/window.cpp calls this) so menus and the glove
+ * cursor never jump on focus changes. Scripted mouse=dx,dy tokens are not affected. */
+static uint64_t mouse_suppress_until_us;
+void runtime_pad_suppress_mouse_motion(uint64_t ms) {
+    __atomic_store_n(&mouse_suppress_until_us, now_us()+(ms ? ms : 1u)*1000u, __ATOMIC_RELAXED);
+}
+static int mouse_motion_suppressed(uint64_t now) {
+    const uint64_t until=__atomic_load_n(&mouse_suppress_until_us,__ATOMIC_RELAXED);
+    return until && now<until;
+}
 static int mouse_map_active(void) {
     const uint64_t last=__atomic_load_n(&map_cursor_last_us,__ATOMIC_RELAXED);
     return last!=0 && now_us()-last<100000;
@@ -104,7 +120,7 @@ static int device_from_gamepad(SDL_Gamepad *g) {
 }
 static const char *device_name(int device) {
     switch (device) {
-    case DEVICE_KEYBOARD: return "keyboard/mouse (Xbox-letter prompts)";
+    case DEVICE_KEYBOARD: return "keyboard/mouse (on-screen keyboard icons)";
     case DEVICE_PLAYSTATION: return "PlayStation controller";
     case DEVICE_NINTENDO: return "Nintendo controller";
     default: return "Xbox controller";
@@ -371,23 +387,27 @@ void runtime_pad_spec(int keyboard, char *out, size_t size) {
 static void key_axis(uint8_t *axis, bool negative, bool positive) {
     if (negative || positive) *axis=(uint8_t)(128-(negative ? 128 : 0)+(positive ? 127 : 0));
 }
-/* Menu navigation state: relative mouse motion and wheel notches become one-sample D-pad
- * pulses with a cooldown, so the game sees distinct presses and releases. Under lock except
- * wheel_steps (filled by the window thread's wheel events). */
+/* Menu navigation state: mouse travel is converted into a virtual left-stick hold.
+ * menu_res_* keeps the sub-step travel in points; menu_time_* is the signed time the stick
+ * stays pushed along each axis. While a hold lasts the pad sample carries left_x/left_y like a
+ * real stick; wheel notches stay one-sample D-pad pulses. Under lock except wheel_steps
+ * (filled by the window thread's wheel events). */
+enum { MENU_MOUSE_MAX_STEPS = 12 };
 static float frame_mouse_dx, frame_mouse_dy;
-static float menu_mx, menu_my;
-static uint64_t last_menu_motion_us, menu_next_pulse_us;
-static int had_input_focus;
+static float menu_res_x, menu_res_y, menu_time_x, menu_time_y;
+static uint64_t last_menu_motion_us, menu_next_pulse_us, menu_stick_update_us;
+static int had_input_focus, menu_clear_request;
+static int menu_debug=-1;
 static float menu_point_scale=1.0f;
 static volatile int wheel_steps;
 static int injected_wheel;
 
 typedef struct {
-    float threshold;       /* window points at a 918-high reference window */
-    uint64_t repeat_us;    /* motion pulse cooldown */
+    float threshold;       /* window points at a 918-high reference window per stick step */
+    uint64_t repeat_us;    /* how long the virtual left stick stays pushed per step */
     uint64_t wheel_repeat_us;
 } MenuMouseConfig;
-static MenuMouseConfig menu_config, menu_config_defaults={14.0f,80000u,70000u};
+static MenuMouseConfig menu_config, menu_config_defaults={24.0f,150000u,70000u};
 static int menu_config_loaded;
 
 /* Environment variable, else key= in vw.ini (VW_CONFIG), into value (empty when neither). */
@@ -437,6 +457,34 @@ static void load_menu_config(void) {
     }
 }
 
+/* In-game keyboard icon bar (F2): on unless VW_KEYBOARD_HUD=0 / vw.ini keyboard_hud=0. */
+static int keyboard_hud_on=1, keyboard_hud_loaded;
+static void load_keyboard_hud(void) {
+    if (keyboard_hud_loaded) return;
+    keyboard_hud_loaded=1;
+    char value[64];
+    menu_config_value("VW_KEYBOARD_HUD","keyboard_hud",value,sizeof(value));
+    if (value[0]) {
+        if (!strcmp(value,"0") || !strcmp(value,"off") || !strcmp(value,"false") || !strcmp(value,"OFF")) keyboard_hud_on=0;
+        else if (!strcmp(value,"1") || !strcmp(value,"on") || !strcmp(value,"true") || !strcmp(value,"ON")) keyboard_hud_on=1;
+    }
+}
+int runtime_pad_keyboard_hud_visible(void) {
+    load_keyboard_hud();
+    return __atomic_load_n(&keyboard_hud_on,__ATOMIC_RELAXED) &&
+           __atomic_load_n(&active_device,__ATOMIC_RELAXED)==DEVICE_KEYBOARD;
+}
+void runtime_pad_keyboard_hud_toggle(void) {
+    load_keyboard_hud();
+    const int on=!__atomic_load_n(&keyboard_hud_on,__ATOMIC_RELAXED);
+    __atomic_store_n(&keyboard_hud_on,on,__ATOMIC_RELAXED);
+    printf("Runtime: keyboard icon bar: %s\n",on ? "on" : "off");
+}
+int runtime_pad_active_is_keyboard(void) {
+    return __atomic_load_n(&active_device,__ATOMIC_RELAXED)==DEVICE_KEYBOARD;
+}
+int runtime_pad_map_active(void) { return mouse_map_active(); }
+
 /* One wheel event: at least one notch, at most four per event, sign kept. */
 void runtime_pad_mouse_wheel(float dy) {
     if (!(dy != 0.0f) || dy != dy) return;
@@ -474,7 +522,8 @@ static void sample_host(PadData *d) {
     const int map_active=mouse_map_active();
     if (vwgpu_overlay_captures_input()) { /* settings menu open: neutral input */
         frame_mouse_dx=frame_mouse_dy=0;
-        menu_mx=menu_my=0;
+        menu_res_x=menu_res_y=0;
+        menu_time_x=menu_time_y=0;
         injected_wheel=0;
         __atomic_store_n(&wheel_steps,0,__ATOMIC_RELAXED);
         return;
@@ -489,17 +538,27 @@ static void sample_host(PadData *d) {
     const int focused=mw && (SDL_GetWindowFlags(mw)&SDL_WINDOW_INPUT_FOCUS);
     if (!focused) {
         frame_mouse_dx=frame_mouse_dy=0;
-        menu_mx=menu_my=0;
-        if (had_input_focus) __atomic_store_n(&wheel_steps,0,__ATOMIC_RELAXED);
+        if (had_input_focus) {
+            menu_clear_request=1; /* release any virtual stick held when focus was lost */
+            __atomic_store_n(&wheel_steps,0,__ATOMIC_RELAXED);
+        }
         had_input_focus=0;
     } else {
-        had_input_focus=1;
+        const uint64_t now=now_us();
+        if (!had_input_focus) {
+            /* Focus just came back: the capture recentre warp is not mouse movement. */
+            had_input_focus=1;
+            __atomic_store_n(&mouse_suppress_until_us,now+180000u,__ATOMIC_RELAXED);
+            float drain_x=0, drain_y=0;
+            SDL_GetRelativeMouseState(&drain_x,&drain_y);
+        }
         int ww=0, wh=0;
         SDL_GetWindowSize(mw,&ww,&wh);
         menu_point_scale=wh>0 ? (float)wh/918.0f : 1.0f;
         if (!map_active) {
             float mx=0, my=0;
             SDL_GetRelativeMouseState(&mx,&my);
+            if (mouse_motion_suppressed(now)) mx=my=0;
             if (mx!=0.0f || my!=0.0f) {
                 frame_mouse_dx+=mx; frame_mouse_dy+=my;
                 if (SDL_fabsf(mx)+SDL_fabsf(my)>1.0f) observe_device(DEVICE_KEYBOARD);
@@ -736,59 +795,108 @@ static void update_button_icons(void) {
     current=style;
     button_icons_listener(style);
 }
-/* Relative mouse motion and wheel notches over menus: one-sample D-pad pulses with a cooldown,
- * so the game sees distinct presses and releases. Called under lock from sample() after
- * read_inject(). */
+/* Menu mouse travel pushes a virtual left stick. Every threshold points of travel add one
+ * "step" of hold time (menu_mouse_repeat_ms, the natural stick cadence) along that axis; while
+ * the hold lasts the pad sample carries left_x/left_y exactly like a held stick, so the game
+ * does its own repeat and a long movement travels through the menu. Equal reverse travel
+ * cancels the hold, so down-then-up returns to the same item. Wheel notches stay one-sample
+ * D-pad pulses with their own cooldown. Called under lock from sample() after read_inject(). */
 static void apply_menu_input(PadData *d, uint64_t now) {
     load_menu_config();
     if (mouse_map_active() || vwgpu_overlay_captures_input()) {
         frame_mouse_dx=frame_mouse_dy=0;
-        menu_mx=menu_my=0;
-        last_menu_motion_us=0;
-        menu_next_pulse_us=0;
+        menu_res_x=menu_res_y=0;
+        menu_time_x=menu_time_y=0;
+        last_menu_motion_us=0; menu_next_pulse_us=0; menu_stick_update_us=0;
+        menu_clear_request=0;
         injected_wheel=0;
         __atomic_store_n(&wheel_steps,0,__ATOMIC_RELAXED);
         return;
+    }
+    if (menu_clear_request) {
+        menu_clear_request=0;
+        if (menu_debug && (menu_time_x!=0.0f || menu_time_y!=0.0f)) printf("Menu mouse: hold cleared on focus loss\n");
+        menu_res_x=menu_res_y=0;
+        menu_time_x=menu_time_y=0;
+        last_menu_motion_us=0; menu_stick_update_us=0;
     }
     if (injected_wheel) {
         __atomic_fetch_add(&wheel_steps,injected_wheel,__ATOMIC_RELAXED);
         injected_wheel=0;
     }
+    if (menu_debug<0) {
+        const char *debug=getenv("VW_MENU_DEBUG");
+        menu_debug=debug && *debug && strcmp(debug,"0");
+    }
     const float mx=frame_mouse_dx+injected_mouse[0];
     const float my=frame_mouse_dy+injected_mouse[1];
     frame_mouse_dx=frame_mouse_dy=0;
     injected_mouse[0]=injected_mouse[1]=0;
-    if (now-last_menu_motion_us>300000u) {
-        menu_mx=menu_my=0;
+    /* A physical left stick, WASD, an injected stick or a D-pad press owns navigation while
+     * held; clear the virtual stick so it never sticks across a device switch. */
+    if (d->left_x!=128 || d->left_y!=128 ||
+        (d->buttons & (BTN_UP|BTN_DOWN|BTN_LEFT|BTN_RIGHT))) {
+        if (menu_debug && (menu_time_x!=0.0f || menu_time_y!=0.0f))
+            printf("Menu mouse: hold cleared by external input stick %u,%u buttons 0x%x\n",d->left_x,d->left_y,d->buttons);
+        menu_res_x=menu_res_y=0;
+        menu_time_x=menu_time_y=0;
+        menu_stick_update_us=0;
         last_menu_motion_us=0;
-    }
-    const float threshold=menu_config.threshold*menu_point_scale;
-    if (mx!=0.0f || my!=0.0f) {
-        /* Reversing direction drops the queued residual on that axis, so an equal
-         * down/up movement returns to the same item instead of overshooting. */
-        if ((mx>0.0f && menu_mx<0.0f) || (mx<0.0f && menu_mx>0.0f)) menu_mx=0;
-        if ((my>0.0f && menu_my<0.0f) || (my<0.0f && menu_my>0.0f)) menu_my=0;
-        menu_mx+=mx; menu_my+=my;
-        last_menu_motion_us=now;
-        const float limit=2.0f*threshold; /* at most two queued steps per axis */
-        if (menu_mx>limit) menu_mx=limit;
-        if (menu_mx<-limit) menu_mx=-limit;
-        if (menu_my>limit) menu_my=limit;
-        if (menu_my<-limit) menu_my=-limit;
-    }
-    if (now<menu_next_pulse_us) return;
-    const float ax=SDL_fabsf(menu_mx), ay=SDL_fabsf(menu_my);
-    if (ax>=threshold || ay>=threshold) {
-        if (ax>=ay) {
-            if (menu_mx>0) { d->buttons|=BTN_RIGHT; menu_mx-=threshold; }
-            else { d->buttons|=BTN_LEFT; menu_mx+=threshold; }
-        } else {
-            if (menu_my>0) { d->buttons|=BTN_DOWN; menu_my-=threshold; }
-            else { d->buttons|=BTN_UP; menu_my+=threshold; }
-        }
-        menu_next_pulse_us=now+menu_config.repeat_us;
         return;
     }
+    const float threshold=menu_config.threshold*menu_point_scale;
+    const float step_us=(float)menu_config.repeat_us;
+    const float max_us=(float)MENU_MOUSE_MAX_STEPS*step_us;
+    const int was_active=menu_time_x!=0.0f || menu_time_y!=0.0f;
+    if (now-last_menu_motion_us>300000u) {
+        menu_res_x=menu_res_y=0;
+        last_menu_motion_us=0;
+    }
+    if (mx!=0.0f || my!=0.0f) {
+        menu_res_x+=mx; menu_res_y+=my;
+        last_menu_motion_us=now;
+        float *residual[2]={&menu_res_x,&menu_res_y}, *hold[2]={&menu_time_x,&menu_time_y};
+        for (int axis=0;axis<2;++axis) {
+            float r=*residual[axis];
+            if (SDL_fabsf(r)<threshold) continue;
+            int steps=(int)(SDL_fabsf(r)/threshold);
+            if (steps>MENU_MOUSE_MAX_STEPS) steps=MENU_MOUSE_MAX_STEPS;
+            const float sign=r>0.0f ? 1.0f : -1.0f;
+            r-=sign*(float)steps*threshold;
+            if (r>threshold) r=threshold;        /* hold already at its maximum */
+            else if (r<-threshold) r=-threshold;
+            float t=*hold[axis]+sign*(float)steps*step_us;
+            if (t>max_us) t=max_us;
+            else if (t<-max_us) t=-max_us;
+            *residual[axis]=r;
+            *hold[axis]=t;
+            if (menu_debug) printf("Menu mouse: motion %.1f,%.1f axis %d steps %d -> hold %.0f ms\n",
+                                   mx,my,axis,steps,t/1000.0f);
+        }
+    }
+    if (was_active) {
+        const uint64_t elapsed=menu_stick_update_us && now>menu_stick_update_us ? now-menu_stick_update_us : 0;
+        if (elapsed) {
+            const float dt=(float)(elapsed>1000000u ? 1000000u : elapsed);
+            if (menu_time_x>0.0f) menu_time_x=menu_time_x>dt ? menu_time_x-dt : 0.0f;
+            else if (menu_time_x<0.0f) menu_time_x=menu_time_x<-dt ? menu_time_x+dt : 0.0f;
+            if (menu_time_y>0.0f) menu_time_y=menu_time_y>dt ? menu_time_y-dt : 0.0f;
+            else if (menu_time_y<0.0f) menu_time_y=menu_time_y<-dt ? menu_time_y+dt : 0.0f;
+        }
+    }
+    menu_stick_update_us=now;
+    if (menu_time_x!=0.0f || menu_time_y!=0.0f) {
+        const float ax=SDL_fabsf(menu_time_x), ay=SDL_fabsf(menu_time_y);
+        if (ax>=ay) {
+            d->left_x=(uint8_t)(menu_time_x>0.0f ? 255 : 0);
+            d->left_y=128;
+        } else {
+            d->left_y=(uint8_t)(menu_time_y>0.0f ? 255 : 0);
+            d->left_x=128;
+        }
+        return;
+    }
+    if (now<menu_next_pulse_us) return;
     const int steps=__atomic_load_n(&wheel_steps,__ATOMIC_RELAXED);
     if (steps) {
         __atomic_fetch_add(&wheel_steps,steps>0 ? -1 : 1,__ATOMIC_RELAXED);
@@ -905,6 +1013,7 @@ void runtime_mouse_take(float *dx, float *dy, int *window_w, int *window_h) {
     int w_px=0, h=0;
     if (SDL_WasInit(SDL_INIT_VIDEO)) {
         SDL_GetRelativeMouseState(&x,&y);
+        if (mouse_motion_suppressed(now_us())) x=y=0;
         SDL_Window *w=SDL_GetMouseFocus();
         if (!w || !(SDL_GetWindowFlags(w)&SDL_WINDOW_INPUT_FOCUS) || vwgpu_overlay_captures_input()) x=y=0;
         else SDL_GetWindowSize(w,&w_px,&h);

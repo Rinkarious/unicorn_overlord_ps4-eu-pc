@@ -12,6 +12,7 @@
 #include "vw_settings.h"
 
 extern "C" void runtime_pad_mouse_wheel(float dy);
+extern "C" void runtime_pad_suppress_mouse_motion(uint64_t ms);
 
 namespace Frontend {
 
@@ -160,11 +161,37 @@ bool WindowSDL::PollEvents() {
             std::printf("Window: size %s, %dx%d\n", VwGraphics::WindowSizes[size].data(), s.w, s.h);
         }
     }
-    // On the battle map the game's cursor is the pointer: hide the system one over the window.
-    const bool hide = NowNs() - mouse_map_ns.load(std::memory_order_relaxed) < 300'000'000 && !VwOverlay::CapturesInput();
-    if (hide != pointer_hidden) {
-        pointer_hidden = hide;
-        hide ? SDL_HideCursor() : SDL_ShowCursor();
+    // Keyboard/mouse play: capture the pointer while the game window is focused and the overlay
+    // does not need it. Relative motion is unbounded there, so the menu's virtual left stick and
+    // the battle map's glove cursor never stop when a physical mouse reaches a screen edge (the
+    // system pointer is hidden). Losing focus or opening the overlay releases the pointer.
+    // VW_MOUSE_CAPTURE=0 keeps the old behavior: only hide the pointer while the map owns it,
+    // with edge-limited motion.
+    static const bool capture_mouse = [] {
+        const char* v = std::getenv("VW_MOUSE_CAPTURE");
+        return !(v && v[0] == '0' && !v[1]);
+    }();
+    const bool focused = (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+    bool capture = capture_mouse
+        ? focused && !VwOverlay::CapturesInput()
+        : focused && NowNs() - mouse_map_ns.load(std::memory_order_relaxed) < 300'000'000 &&
+              !VwOverlay::CapturesInput();
+    if (capture != mouse_captured) {
+        mouse_captured = capture;
+        if (capture_mouse) {
+            if (!SDL_SetWindowRelativeMouseMode(window, capture) && capture) {
+                std::printf("Window: relative mouse mode failed: %s\n", SDL_GetError());
+            }
+            if (capture) {
+                // The capture recentre warp is not player mouse movement: ignore relative motion
+                // briefly so menus and the battle-map glove cursor do not jump on focus changes.
+                runtime_pad_suppress_mouse_motion(180);
+            } else {
+                SDL_ShowCursor();
+            }
+        } else {
+            capture ? SDL_HideCursor() : SDL_ShowCursor();
+        }
     }
     SDL_Event event;
     while (SDL_PollEvent(&event)) {

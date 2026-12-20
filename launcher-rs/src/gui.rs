@@ -14,7 +14,7 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-const LAUNCHER_VERSION: &str = "0.3.0";
+const LAUNCHER_VERSION: &str = "0.3.1";
 
 // Brand palette
 const GOLD: Color32 = Color32::from_rgb(240, 202, 122);
@@ -1644,9 +1644,9 @@ impl LauncherApp {
             section_label(ui, "HOW MOUSE INPUT WORKS", GOLD);
             ui.label(RichText::new("Battle map vs. menus").font(f_display_regular(20.0)).color(INK));
             ui.add_space(4.0);
-            ui.label(RichText::new("Battle map: the game's own glove cursor follows the mouse directly; left click selects or targets and arrow keys move the camera.").font(f_body(12.5)).color(MUTED));
-            ui.label(RichText::new("Menus: mouse movement and wheel notches become pointer-directed D-pad pulses (not absolute hover hit-testing); reversing direction clears queued movement so up/down returns to the same item. Left click confirms, right click cancels.").font(f_body(12.5)).color(MUTED));
-            ui.label(RichText::new("Keyboard / mouse prompts use Xbox-letter sprites because the game has no keyboard glyph set; F1 toggles the full key table, and button icons can be forced in Settings.").font(f_body(12.5)).color(MUTED));
+            ui.label(RichText::new("Battle map: the game's own glove cursor follows the mouse directly, and the window captures the pointer in relative mode so the cursor never stops at a screen edge. Left click selects or targets; arrow keys move the camera.").font(f_body(12.5)).color(MUTED));
+            ui.label(RichText::new("Menus: mouse travel pushes a virtual left stick for a proportional hold, so longer movement scrolls through the list like holding a thumbstick (equal reverse travel returns to the same item). Left click confirms, right click cancels, the wheel scrolls one item per notch.").font(f_body(12.5)).color(MUTED));
+            ui.label(RichText::new("Keyboard icons in game: an on-screen keycap prompt bar follows the active keys while keyboard/mouse is in use (F2 toggles it). F1 draws the full keycap legend, and the keycap bar can be switched in Settings > Controls.").font(f_body(12.5)).color(MUTED));
         });
     }
 

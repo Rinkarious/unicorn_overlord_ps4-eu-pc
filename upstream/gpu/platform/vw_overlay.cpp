@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cfloat>
 #include <chrono>
+#include <initializer_list>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -28,6 +29,10 @@ void runtime_pad_describe(int keyboard, int i, char* out, size_t size);
 void runtime_pad_bind(int keyboard, int i, int source);
 void runtime_pad_reset(int keyboard);
 void runtime_pad_spec(int keyboard, char* out, size_t size);
+// Keyboard icon bar (F2) and battle-map state (src/runtime_pad.c).
+int runtime_pad_keyboard_hud_visible(void);
+void runtime_pad_keyboard_hud_toggle(void);
+int runtime_pad_map_active(void);
 }
 #include "imgui.h"
 #include "imgui_internal.h" // RegisterUserTexture (save pictures)
@@ -446,7 +451,8 @@ void ControlsTab() {
         }
     }
     ImGui::TextWrapped("Choose a box, then press the new key or controller button (Esc cancels). Applied at "
-                       "once. Sticks and triggers stay as they are; keyboard sticks: WASD and the arrow keys.");
+                       "once. Sticks and triggers stay as they are; keyboard sticks: WASD and the arrow keys. "
+                       "F2 toggles the in-game keyboard icon bar.");
     if (ImGui::BeginTable("##controls", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
         ImGui::TableSetupColumn("PS4 button", ImGuiTableColumnFlags_WidthStretch, 0.8f);
         ImGui::TableSetupColumn("Keyboard", ImGuiTableColumnFlags_WidthStretch, 1.0f);
@@ -803,13 +809,193 @@ bool KeyHintShowing() {
            std::chrono::steady_clock::now() < key_hint_until;
 }
 
-// What the game's icon looks like for each of runtime_pad's buttons (its order): the Xbox letter
-// (what keyboard-only play shows) and the PlayStation name.
-constexpr const char* kLegendIcons[][2] = {
-    {"A", "Cross"}, {"B", "Circle"}, {"X", "Square"}, {"Y", "Triangle"}, {"LB", "L1"}, {"RB", "R1"},
-    {"LT", "L2"}, {"RT", "R2"}, {"LS (press)", "L3"}, {"RS (press)", "R3"}, {"Menu", "Options"},
-    {"View", "Touchpad"}, {"D-pad up", "Up"}, {"D-pad down", "Down"}, {"D-pad left", "Left"},
-    {"D-pad right", "Right"}};
+// ---- Keyboard keycap icons (the game has no keyboard sprite set; drawn in the overlay) ----
+enum class KeyIcon { None, Mouse, MouseLeft, MouseRight, ArrowLeft, ArrowRight, ArrowUp, ArrowDown };
+struct KeycapSpec {
+    KeyIcon icon = KeyIcon::None;
+    char text[24] = {};
+};
+
+KeycapSpec MakeKeycap(const char* raw) {
+    KeycapSpec k;
+    while (*raw == ' ') ++raw;
+    size_t len = std::strlen(raw);
+    while (len && raw[len - 1] == ' ') --len;
+    char name[48];
+    if (len >= sizeof(name)) len = sizeof(name) - 1;
+    std::memcpy(name, raw, len);
+    name[len] = 0;
+    if (name[0] == '@') {
+        if (!std::strcmp(name, "@MOUSE")) k.icon = KeyIcon::Mouse;
+        else if (!std::strcmp(name, "@LMB")) k.icon = KeyIcon::MouseLeft;
+        else if (!std::strcmp(name, "@RMB")) k.icon = KeyIcon::MouseRight;
+        else if (!std::strcmp(name, "@LEFT")) k.icon = KeyIcon::ArrowLeft;
+        else if (!std::strcmp(name, "@RIGHT")) k.icon = KeyIcon::ArrowRight;
+        else if (!std::strcmp(name, "@UP")) k.icon = KeyIcon::ArrowUp;
+        else if (!std::strcmp(name, "@DOWN")) k.icon = KeyIcon::ArrowDown;
+        if (k.icon != KeyIcon::None) return k;
+    }
+    struct Alias { const char* from; const char* to; };
+    static const Alias aliases[] = {
+        {"Left", "@LEFT"}, {"Right", "@RIGHT"}, {"Up", "@UP"}, {"Down", "@DOWN"},
+        {"Arrow Left", "@LEFT"}, {"Arrow Right", "@RIGHT"}, {"Arrow Up", "@UP"}, {"Arrow Down", "@DOWN"},
+        {"Space", "SPACE"}, {"Spacebar", "SPACE"}, {"Return", "ENTER"}, {"Enter", "ENTER"},
+        {"KP Enter", "ENTER"}, {"Left Shift", "SHIFT"}, {"Right Shift", "R SHIFT"},
+        {"Left Ctrl", "CTRL"}, {"Right Ctrl", "R CTRL"}, {"Left Alt", "ALT"}, {"Right Alt", "R ALT"},
+        {"Escape", "ESC"}, {"Backspace", "BKSP"}, {"Tab", "TAB"}, {"Delete", "DEL"},
+        {"Insert", "INS"}, {"Page Up", "PGUP"}, {"Page Down", "PGDN"}, {"Home", "HOME"}, {"End", "END"},
+    };
+    for (const Alias& a : aliases) {
+        if (SDL_strcasecmp(name, a.from)) continue;
+        if (a.to[0] == '@') {
+            if (!std::strcmp(a.to, "@LEFT")) k.icon = KeyIcon::ArrowLeft;
+            else if (!std::strcmp(a.to, "@RIGHT")) k.icon = KeyIcon::ArrowRight;
+            else if (!std::strcmp(a.to, "@UP")) k.icon = KeyIcon::ArrowUp;
+            else k.icon = KeyIcon::ArrowDown;
+            return k;
+        }
+        std::snprintf(k.text, sizeof(k.text), "%s", a.to);
+        return k;
+    }
+    size_t j = 0;
+    for (; name[j] && j + 1 < sizeof(k.text) && j < 12; ++j) {
+        const char c = name[j];
+        k.text[j] = (c >= 'a' && c <= 'z') ? char(c - 'a' + 'A') : c;
+    }
+    k.text[j] = 0;
+    if (!k.text[0]) std::snprintf(k.text, sizeof(k.text), "?");
+    return k;
+}
+
+float KeycapFontSize(const KeycapSpec& k, float h) {
+    const size_t n = std::strlen(k.text);
+    if (n <= 1) return h * 0.50f;
+    if (n <= 3) return h * 0.40f;
+    if (n <= 5) return h * 0.34f;
+    return h * 0.28f;
+}
+
+ImVec2 KeycapSize(const KeycapSpec& k, float h) {
+    if (k.icon != KeyIcon::None) return ImVec2(h * 1.15f, h);
+    if (std::strlen(k.text) <= 1) return ImVec2(h, h);
+    const float fs = KeycapFontSize(k, h);
+    const ImVec2 ts = ImGui::GetFont()->CalcTextSizeA(fs, FLT_MAX, 0.0f, k.text);
+    return ImVec2(std::max(h, ts.x + h * 0.72f), h);
+}
+
+// A glass-and-gold keycap: dark face, bronze side, gold rim, soft top gloss and a centred glyph.
+void DrawKeycap(ImDrawList* dl, ImVec2 pos, float h, const KeycapSpec& k) {
+    const ImVec2 sz = KeycapSize(k, h);
+    const float x = pos.x, y = pos.y, w = sz.x;
+    const float round = h * 0.21f;
+    const ImVec2 faceMin(x, y), faceMax(x + w, y + h * 0.86f);
+    const float faceCy = y + h * 0.43f;
+    const ImU32 shadow = IM_COL32(0, 0, 0, 125);
+    const ImU32 side = IM_COL32(96, 73, 38, 245);
+    const ImU32 body = IM_COL32(17, 22, 37, 250);
+    const ImU32 rim = IM_COL32(216, 174, 99, 242);
+    const ImU32 ink = IM_COL32(255, 240, 205, 255);
+    dl->AddRectFilled(ImVec2(x + w * 0.06f, y + h * 0.18f), ImVec2(x + w * 0.94f, y + h), shadow, round);
+    dl->AddRectFilled(ImVec2(x + w * 0.035f, y + h * 0.11f), ImVec2(x + w * 0.965f, y + h * 0.97f), side, round);
+    dl->AddRectFilled(faceMin, faceMax, body, round);
+    dl->AddRectFilled(ImVec2(x + w * 0.12f, y + h * 0.08f), ImVec2(x + w * 0.88f, y + h * 0.42f),
+                      IM_COL32(255, 228, 162, 26), round * 0.55f);
+    dl->AddRect(faceMin, faceMax, rim, round, 0, std::max(1.0f, h * 0.052f));
+    dl->AddRect(ImVec2(x + w * 0.06f, y + h * 0.055f), ImVec2(x + w * 0.94f, y + h * 0.805f),
+                IM_COL32(255, 236, 182, 28), round * 0.72f, 0, 1.0f);
+    const float cx = x + w * 0.5f;
+    switch (k.icon) {
+    case KeyIcon::ArrowLeft:
+        dl->AddTriangleFilled(ImVec2(cx - h * 0.19f, faceCy), ImVec2(cx + h * 0.16f, faceCy - h * 0.19f),
+                              ImVec2(cx + h * 0.16f, faceCy + h * 0.19f), ink);
+        break;
+    case KeyIcon::ArrowRight:
+        dl->AddTriangleFilled(ImVec2(cx + h * 0.19f, faceCy), ImVec2(cx - h * 0.16f, faceCy - h * 0.19f),
+                              ImVec2(cx - h * 0.16f, faceCy + h * 0.19f), ink);
+        break;
+    case KeyIcon::ArrowUp:
+        dl->AddTriangleFilled(ImVec2(cx, faceCy - h * 0.19f), ImVec2(cx - h * 0.19f, faceCy + h * 0.15f),
+                              ImVec2(cx + h * 0.19f, faceCy + h * 0.15f), ink);
+        break;
+    case KeyIcon::ArrowDown:
+        dl->AddTriangleFilled(ImVec2(cx, faceCy + h * 0.19f), ImVec2(cx - h * 0.19f, faceCy - h * 0.15f),
+                              ImVec2(cx + h * 0.19f, faceCy - h * 0.15f), ink);
+        break;
+    case KeyIcon::Mouse:
+    case KeyIcon::MouseLeft:
+    case KeyIcon::MouseRight: {
+        const float mw = h * 0.58f, mh = h * 0.68f;
+        const float x0 = cx - mw * 0.5f, y0 = faceCy - mh * 0.5f, x1 = cx + mw * 0.5f, y1 = faceCy + mh * 0.5f;
+        const float mr = mw * 0.46f;
+        const float inset = h * 0.065f, split = h * 0.035f;
+        dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), IM_COL32(10, 14, 25, 255), mr);
+        const ImU32 active = IM_COL32(244, 194, 94, 255);
+        if (k.icon != KeyIcon::MouseRight)
+            dl->AddRectFilled(ImVec2(x0 + inset, y0 + inset), ImVec2(cx - split, faceCy - split * 0.4f), active, mr * 0.45f);
+        if (k.icon != KeyIcon::MouseLeft)
+            dl->AddRectFilled(ImVec2(cx + split, y0 + inset), ImVec2(x1 - inset, faceCy - split * 0.4f), active, mr * 0.45f);
+        const float thick = std::max(1.1f, h * 0.055f);
+        dl->AddRect(ImVec2(x0, y0), ImVec2(x1, y1), rim, mr, 0, thick);
+        dl->AddLine(ImVec2(cx, y0), ImVec2(cx, faceCy), rim, thick);
+        dl->AddLine(ImVec2(x0, faceCy), ImVec2(x1, faceCy), rim, thick);
+        break;
+    }
+    case KeyIcon::None:
+    default: {
+        const float fs = KeycapFontSize(k, h);
+        const ImVec2 ts = ImGui::GetFont()->CalcTextSizeA(fs, FLT_MAX, 0.0f, k.text);
+        const ImVec2 at(x + (w - ts.x) * 0.5f, faceCy - ts.y * 0.5f);
+        dl->AddText(ImGui::GetFont(), fs, ImVec2(at.x + 0.6f, at.y + 0.9f), IM_COL32(0, 0, 0, 150), k.text);
+        dl->AddText(ImGui::GetFont(), fs, at, ink, k.text);
+        break;
+    }
+    }
+}
+
+void KeycapWidget(const KeycapSpec& k, float h) {
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    ImGui::Dummy(KeycapSize(k, h));
+    DrawKeycap(ImGui::GetWindowDrawList(), pos, h, k);
+}
+
+void KeycapName(const char* name, float h) { KeycapWidget(MakeKeycap(name), h); }
+
+// "Space, Enter" -> [SPACE] [ENTER], at most max_keys icons (+ when there are more bindings).
+void DrawBindingKeycaps(const char* binding, float h, int max_keys) {
+    if (!binding || !*binding) {
+        ImGui::TextUnformatted("(none)");
+        return;
+    }
+    int count = 0;
+    bool more = false;
+    for (const char* p = binding; *p;) {
+        const char* comma = std::strstr(p, ", ");
+        size_t n = comma ? size_t(comma - p) : std::strlen(p);
+        char name[48];
+        if (n >= sizeof(name)) n = sizeof(name) - 1;
+        std::memcpy(name, p, n);
+        name[n] = 0;
+        p = comma ? comma + 2 : p + std::strlen(p);
+        if (!name[0]) continue;
+        if (count >= max_keys) {
+            more = true;
+            break;
+        }
+        if (count) ImGui::SameLine(0, h * 0.16f);
+        KeycapName(name, h);
+        ++count;
+    }
+    if (more) {
+        ImGui::SameLine(0, h * 0.10f);
+        ImGui::TextDisabled("+");
+    }
+    if (!count) ImGui::TextUnformatted("(none)");
+}
+
+// Menu action names for runtime_pad's button order (cross, circle, square, triangle, ...).
+constexpr const char* kLegendActions[16] = {
+    "Cross - confirm", "Circle - back", "Square", "Triangle", "L1", "R1", "L2", "R2",
+    "L3 (press)", "R3 (press)", "Options", "Touchpad", "D-pad up", "D-pad down", "D-pad left", "D-pad right"};
 
 void KeyLegend() {
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -821,43 +1007,55 @@ void KeyLegend() {
                  ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
                      ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav |
                      ImGuiWindowFlags_NoFocusOnAppearing);
-    ImGui::TextColored(ImVec4(0.85f, 0.72f, 0.45f, 1.0f), "Keyboard keys (F1 closes)");
+    ImGui::TextColored(ImVec4(0.85f, 0.72f, 0.45f, 1.0f), "Keyboard keys (F1 closes, F2 toggles the icon bar)");
     ImGui::Separator();
+    const float kh = ImGui::GetFontSize() * 1.38f;
     if (ImGui::BeginTable("##keys", 2, ImGuiTableFlags_SizingFixedFit)) {
-        static_assert(std::size(kLegendIcons) == 16);
-        const int count = std::min(runtime_pad_button_count(), int(std::size(kLegendIcons)));
+        static_assert(std::size(kLegendActions) == 16);
+        const int count = std::min(runtime_pad_button_count(), int(std::size(kLegendActions)));
         for (int i = 0; i < count; ++i) {
-            char keys[128];
+            char keys[160];
             runtime_pad_describe(1, i, keys, sizeof(keys));
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::Text("%s / %s", kLegendIcons[i][0], kLegendIcons[i][1]);
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(kLegendActions[i]);
             ImGui::TableNextColumn();
             // The touchpad also has Tab (its left half) and Backspace (its right half), fixed keys
             // outside the bindings (runtime_pad.c).
-            const bool touchpad = !std::strcmp(kLegendIcons[i][1], "Touchpad");
+            const bool touchpad = i == 11;
             if (touchpad) {
-                ImGui::Text("%s%sTab, Backspace (right side)", keys, *keys ? ", " : "");
+                char all[256];
+                std::snprintf(all, sizeof(all), "%s%sTab, Backspace", keys, *keys ? ", " : "");
+                DrawBindingKeycaps(all, kh, 4);
+                ImGui::SameLine(0, kh * 0.22f);
+                ImGui::TextDisabled("(Backspace = right)");
             } else {
-                ImGui::TextUnformatted(*keys ? keys : "(none)");
+                DrawBindingKeycaps(keys, kh, 3);
             }
         }
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("Left stick");
         ImGui::TableNextColumn();
-        ImGui::TextUnformatted("W A S D");
+        KeycapName("W", kh);
+        ImGui::SameLine(0, kh * 0.16f); KeycapName("A", kh);
+        ImGui::SameLine(0, kh * 0.16f); KeycapName("S", kh);
+        ImGui::SameLine(0, kh * 0.16f); KeycapName("D", kh);
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("Right stick");
         ImGui::TableNextColumn();
-        ImGui::TextUnformatted("Arrow keys");
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted("Arrow keys (menus: D-pad)");
         ImGui::EndTable();
     }
     ImGui::Separator();
-    ImGui::TextUnformatted("Mouse menus: move to navigate, left click confirm, right click cancel, wheel to scroll.");
-    ImGui::TextDisabled("Battle map: the mouse moves the game's glove cursor, arrow keys the camera.");
-    ImGui::TextDisabled("Keyboard/mouse shows Xbox-letter prompts. Change keys: Insert > Controls");
+    ImGui::TextUnformatted("Mouse: move to navigate (virtual left stick), left click confirm, right click back, wheel scroll.");
+    ImGui::TextDisabled("Battle map: mouse moves the glove cursor (captured, no screen-edge stop), arrow keys the camera.");
+    ImGui::TextDisabled("Change keys: Insert > Controls. Keyboard icon bar: F2.");
     ImGui::End();
 }
 
@@ -871,10 +1069,148 @@ void KeyHint() {
                  ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
                      ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav |
                      ImGuiWindowFlags_NoFocusOnAppearing);
-    ImGui::TextUnformatted("Keyboard/mouse uses Xbox-letter prompts (F1 shows the keys).\n"
-                           "Move the mouse to navigate menus, left click confirm, right click cancel, wheel to scroll.\n"
+    ImGui::TextUnformatted("Keyboard icon bar is off (F2 shows it). F1 lists every key.\n"
+                           "Mouse: move to navigate menus, left click confirm, right click back, wheel scroll.\n"
                            "The battle map uses the game's glove cursor.");
     ImGui::End();
+}
+
+// ---- In-game keyboard icon bar: keycap prompts for the active keyboard/mouse setup ----
+struct HudChip {
+    KeycapSpec keys[4];
+    int key_count = 0;
+    const char* label = "";
+};
+
+const char* FirstBinding(int button, char* out, size_t size) {
+    out[0] = 0;
+    char all[192];
+    runtime_pad_describe(1, button, all, sizeof(all));
+    if (!all[0]) return out;
+    const char* comma = std::strstr(all, ", ");
+    size_t n = comma ? size_t(comma - all) : std::strlen(all);
+    if (n >= size) n = size - 1;
+    std::memcpy(out, all, n);
+    out[n] = 0;
+    return out;
+}
+
+float HudChipKeysWidth(const HudChip& c, float h) {
+    float w = 0.0f;
+    for (int i = 0; i < c.key_count; ++i) {
+        if (i) w += h * 0.16f;
+        w += KeycapSize(c.keys[i], h).x;
+    }
+    return w;
+}
+
+float HudChipWidth(const HudChip& c, float h) {
+    return HudChipKeysWidth(c, h) + h * 0.38f + ImGui::CalcTextSize(c.label).x;
+}
+
+void DrawHudChip(ImDrawList* dl, ImVec2 pos, float h, const HudChip& c) {
+    float x = pos.x;
+    for (int i = 0; i < c.key_count; ++i) {
+        if (i) x += h * 0.16f;
+        DrawKeycap(dl, ImVec2(x, pos.y), h, c.keys[i]);
+        x += KeycapSize(c.keys[i], h).x;
+    }
+    x += h * 0.38f;
+    const float ty = pos.y + h * 0.43f - ImGui::GetTextLineHeight() * 0.5f;
+    dl->AddText(ImVec2(x, ty + 0.8f), IM_COL32(0, 0, 0, 150), c.label);
+    dl->AddText(ImVec2(x, ty), IM_COL32(240, 231, 211, 255), c.label);
+}
+
+bool KeyboardHudShowing() {
+    return runtime_pad_keyboard_hud_visible() != 0;
+}
+
+void KeyboardHud() {
+    HudChip chips[8];
+    int chip_count = 0;
+    auto add_chip = [&](std::initializer_list<const char*> keys, const char* label) {
+        if (chip_count >= int(std::size(chips))) return;
+        HudChip& c = chips[chip_count++];
+        c.label = label;
+        c.key_count = 0;
+        for (const char* k : keys) {
+            if (c.key_count < 4) c.keys[c.key_count++] = MakeKeycap(k);
+        }
+    };
+    const bool map_active = runtime_pad_map_active() != 0;
+    char cross_key[48] = "Space", circle_key[48] = "Left Shift", options_key[48] = "Return";
+    if (!map_active) {
+        FirstBinding(0, cross_key, sizeof(cross_key));
+        FirstBinding(1, circle_key, sizeof(circle_key));
+        FirstBinding(10, options_key, sizeof(options_key));
+        if (!cross_key[0]) std::snprintf(cross_key, sizeof(cross_key), "Space");
+        if (!circle_key[0]) std::snprintf(circle_key, sizeof(circle_key), "Left Shift");
+        if (!options_key[0]) std::snprintf(options_key, sizeof(options_key), "Return");
+        add_chip({"W", "A", "S", "D"}, "Navigate");
+        add_chip({cross_key}, "Confirm");
+        add_chip({circle_key}, "Back");
+        add_chip({options_key}, "Options");
+        add_chip({"Tab"}, "Touchpad");
+        add_chip({"F1"}, "Keys");
+    } else {
+        FirstBinding(10, options_key, sizeof(options_key));
+        if (!options_key[0]) std::snprintf(options_key, sizeof(options_key), "Return");
+        add_chip({"@MOUSE"}, "Cursor");
+        add_chip({"@LMB"}, "Select");
+        add_chip({"@RMB"}, "Back");
+        add_chip({"@LEFT", "@UP", "@DOWN", "@RIGHT"}, "Camera");
+        add_chip({options_key}, "Options");
+        add_chip({"F1"}, "Keys");
+    }
+
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    const float pad_x = 11.0f * base_scale, pad_y = 7.0f * base_scale;
+    const float h = ImGui::GetFontSize() * 1.5f;
+    const float gap = h * 0.95f;
+    const float row_gap = h * 0.40f;
+    const float avail = viewport->WorkSize.x * 0.88f - pad_x * 2.0f;
+    int row_of[8] = {};
+    float row_w[2] = {0.0f, 0.0f};
+    int rows = 1;
+    for (int i = 0; i < chip_count; ++i) {
+        const float w = HudChipWidth(chips[i], h);
+        if (row_w[rows - 1] > 0.0f && row_w[rows - 1] + gap + w > avail && rows < 2) ++rows;
+        if (row_w[rows - 1] > 0.0f) row_w[rows - 1] += gap;
+        row_of[i] = rows - 1;
+        row_w[rows - 1] += w;
+    }
+    float content_w = 0.0f;
+    for (int r = 0; r < rows; ++r) content_w = std::max(content_w, row_w[r]);
+    const float content_h = rows * h + (rows - 1) * row_gap;
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(pad_x, pad_y));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 10.0f * base_scale);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.025f, 0.040f, 0.075f, 0.78f));
+    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x * 0.5f,
+                                   viewport->WorkPos.y + viewport->WorkSize.y - 16.0f * base_scale),
+                            ImGuiCond_Always, ImVec2(0.5f, 1.0f));
+    ImGui::Begin("##keyboard_bar", nullptr,
+                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
+                     ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav |
+                     ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoSavedSettings);
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    ImGui::Dummy(ImVec2(content_w, content_h));
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    float row_x[2] = {origin.x, origin.x};
+    for (int i = 0; i < chip_count; ++i) {
+        const int r = row_of[i];
+        if (row_x[r] > origin.x) row_x[r] += gap;
+        DrawHudChip(dl, ImVec2(row_x[r], origin.y + r * (h + row_gap)), h, chips[i]);
+        row_x[r] += HudChipWidth(chips[i], h);
+    }
+    const ImVec2 wpos = ImGui::GetWindowPos(), wsize = ImGui::GetWindowSize();
+    dl->AddRect(wpos, ImVec2(wpos.x + wsize.x, wpos.y + wsize.y), IM_COL32(214, 174, 102, 135),
+                10.0f * base_scale, 0, 1.4f);
+    ImGui::End();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(4);
 }
 
 } // namespace
@@ -1046,6 +1382,11 @@ bool HandleEvent(const SDL_Event& event) {
             key_hint_until = {};
             return true;
         }
+        if (down && !event.key.repeat && event.key.key == SDLK_F2 && !is_open) {
+            runtime_pad_keyboard_hud_toggle();
+            key_hint_until = {};
+            return true;
+        }
         if (down && !event.key.repeat && !key_hint_shown && !is_open) {
             key_hint_shown = true;  // once a session, at the first key press
             key_hint_until = std::chrono::steady_clock::now() + std::chrono::seconds(8);
@@ -1156,7 +1497,8 @@ void ConfirmRestart() {
 bool Visible() {
     const auto& s = VwSettings::Get();
     return initialized && (menu_open || text_entry_active || choice_active ||
-                           choice_retiring || s.show_fps || key_legend_open || KeyHintShowing());
+                           choice_retiring || s.show_fps || key_legend_open || KeyHintShowing() ||
+                           KeyboardHudShowing());
 }
 
 bool CapturesInput() {
@@ -1250,8 +1592,11 @@ void Render(VkCommandBuffer cmdbuf, VkImageView view, VkExtent2D extent) {
     }
     if (key_legend_open && !menu_open) {
         KeyLegend();
-    } else if (KeyHintShowing() && !menu_open) {
+    } else if (KeyHintShowing() && !menu_open && !KeyboardHudShowing()) {
         KeyHint();
+    }
+    if (KeyboardHudShowing() && !menu_open && !text_entry_active && !choice_active && !key_legend_open) {
+        KeyboardHud();
     }
     ImGui::Render();
 

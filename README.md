@@ -2,6 +2,8 @@
   <img src="docs/assets/banner.webp" alt="Unicorn Overlord Europe PC Port — native EU runtime, mouse and keyboard, Rust launcher" width="100%">
 </div>
 
+<p align="center"><img src="docs/assets/launcher-icon.png" width="112" height="112" alt="Unicorn Overlord Europe launcher icon - glass-and-gold Unicorn Crown"></p>
+
 <h1 align="center">Unicorn Overlord — Europe PC Port</h1>
 
 <p align="center"><strong>A native Windows port and a real Rust desktop launcher with built-in PKG installation for the Europe PS4 release of Unicorn Overlord (CUSA35792 v01.05).</strong></p>
@@ -38,8 +40,8 @@
 
 - **Native Europe runtime** ? a verified, reproducible address map from the exact **CUSA36381 v01.04** reference to **CUSA35792 v01.05** enables the native renderer and PC features on the Europe build. No blind offset deltas and no CUSA36381-only assumptions.
 - **Built-in PKG installer** ? choose your base game **v1.00** PKG and update **v1.05** PKG in the launcher. The bundled Orbis CLI extracts the base, merges the update, validates the merged eboot and selects the ready-to-play folder automatically ? with live phase, log and cancel controls. A standalone prompt-based script (`Prepare-Game.cmd`) does the same from the terminal.
-- **Native Rust glass launcher** ? `UO-EU-Launcher.exe` is a real desktop application built with **Rust + eframe/egui**, not a localhost web page. It features frosted glass panels, large glowing buttons, embedded official Unicorn Overlord key art, logo, character renders and open-source fonts, plus game validation, 17 settings, launch/stop control, live logs, controls reference and credits. **No browser, localhost server, Python or MSYS2 is needed on the host.**
-- **Fully usable PC controls** ? native keyboard and mouse input, an **F1** keyboard legend, direct mouse-driven battle-map cursor, mouse/wheel menu navigation, controller support through SDL3, and input-aware button prompts.
+- **Native Rust glass launcher** ? `UO-EU-Launcher.exe` is a real desktop application built with **Rust + eframe/egui**, not a localhost web page. It features frosted glass panels, large glowing buttons, embedded official Unicorn Overlord key art, logo, character renders and open-source fonts, plus a generated glass-and-gold **Unicorn Crown** app icon embedded in the executable, game validation, 18 settings, launch/stop control, live logs, controls reference and credits. **No browser, localhost server, Python or MSYS2 is needed on the host.**
+- **Fully usable PC controls** ? native keyboard and mouse input, an **F1** keycap legend, an in-game **keyboard icon bar** (F2), unbounded pointer capture, **start/title menu mouse navigation on a virtual left stick** (proportional travel, natural repeat, exact reversal), direct mouse-driven battle-map glove cursor, wheel scrolling, controller support through SDL3, and input-aware button prompts.
 - **Real in-game PC options** ? internal render resolutions from **720p to 4K**, aspect-ratio modes, spatial **FSR 1**, **RCAS/CAS** sharpening, **Anime4K**, VSync, FPS limit, button icons and 11 PC rows inside the game's own Options screen.
 - **Save and Load verified** ? manual save to slot 01, restart, **Load Game**, and restoration of the saved tutorial-battle state were exercised at 1632?918 and 1920?1080 borderless.
 - **Fixed fallback renderer** ? the shadPS4-edition build is preserved as a selectable fallback with the EU **white-dome / `FillShaderClear`** rendering bug disabled.
@@ -48,14 +50,14 @@
 | | |
 | --- | --- |
 | **Target** | Unicorn Overlord ? Europe, `CUSA35792`, merged **v01.05** (`eboot.bin` SHA-256 `ddb096891afa19a92f58b4ce4acb63cda7e6b7c71390a24ef214bb4cfbe2d02f`) |
-| **Default runtime** | Native EU `upstream\out\vwport.exe` ? 12,121,088 bytes, RelWithDebInfo `-O2 -g`, no LTO |
+| **Default runtime** | Native EU `upstream\out\vwport.exe` ? 12,173,824 bytes, RelWithDebInfo `-O2 -g`, no LTO; virtual left-stick start-menu mouse + keyboard icon bar |
 | **Fallback runtime** | Fixed shadPS4-edition `reference\uo-shadps4-edition\out\vwport.exe` ? 8,210,944 bytes |
-| **Launcher** | `UO-EU-Launcher.exe` ? 8,343,552 bytes ? native Rust desktop app (eframe/egui), glass UI, embedded official art & fonts |
+| **Launcher** | `UO-EU-Launcher.exe` ? 8,516,608 bytes ? native Rust desktop app 0.3.1 (eframe/egui), glass UI, embedded official art & fonts, embedded .ico + version resources |
 | **PKG installation** | Bundled Orbis CLI v0.6.0 (MIT/Apache-2.0) ? base v1.00 + update v1.05, live log, cancel, auto-validation |
 | **Preparation helper** | `runner\uo-runner.exe` ? frozen upstream Python pipeline with embedded runtime; no host Python needed |
 | **Recommended preset** | Native renderer ? `720p` internal render ? bilinear upscale (FSR 1 off) ? RCAS on ? 1920?1080 borderless ? VSync on |
 | **Tested on** | Windows 11 x64 ? Intel Core i5-1235U ? 16 GB RAM ? Intel Iris Xe Graphics ? Vulkan 1.3.280 |
-| **Clean release** | 1,593 files ? 325,843,135 bytes (~310.75 MB) ? **no game data, saves, tests, logs or caches** |
+| **Clean release** | 1,593 files · 326,080,368 bytes (~310.97 MB) · **no game data, saves, tests, logs or caches** |
 
 ## Screenshots
 
@@ -71,13 +73,23 @@
     </td>
   </tr>
   <tr>
+    <td width="58%" valign="top">
+      <a href="docs/assets/keyboard-hud.webp"><img src="docs/assets/keyboard-hud.webp" alt="In-game keyboard icon bar with gold-rimmed keycaps on the title screen" width="100%"></a><br>
+      <sub><b>In-game keyboard icon bar</b> — keycap prompts follow the active keyboard/mouse bindings on the title/menu and battle-map layouts; <b>F2</b> toggles it.</sub>
+    </td>
+    <td width="42%" valign="top">
+      <a href="docs/assets/controls-legend.webp"><img src="docs/assets/controls-legend.webp" alt="F1 keycap legend overlay on the title screen" width="100%"></a><br>
+      <sub><b>F1 keycap legend</b> — every keyboard binding drawn as a keycap, with mouse and capture notes.</sub>
+    </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="docs/assets/launcher-setup.webp"><img src="docs/assets/launcher-setup.webp" alt="Built-in PKG installer page with base PKG, update PKG and output folder controls" width="100%"></a><br>
       <sub><b>Built-in PKG installer</b> ? pick your base v1.00 and update v1.05 packages; extract, merge and validate in one click.</sub>
     </td>
     <td width="50%" valign="top">
       <a href="docs/assets/launcher-settings.webp"><img src="docs/assets/launcher-settings.webp" alt="Glass settings page with renderer, resolution and sharpening controls" width="100%"></a><br>
-      <sub><b>Settings</b> ? all 17 real runtime settings with segmented choices, gold sliders, toggles and save/reset.</sub>
+      <sub><b>Settings</b> ? all 18 real runtime settings, including the live Keyboard icon bar toggle, with segmented choices, gold sliders and toggles.</sub>
     </td>
   </tr>
   <tr>
@@ -96,8 +108,8 @@
       <sub><b>Manual save</b> ? slot 01 written and shown populated after confirmation.</sub>
     </td>
     <td width="50%" valign="top">
-      <a href="docs/assets/controls-legend.webp"><img src="docs/assets/controls-legend.webp" alt="F1 keyboard and mouse control legend overlay on the title screen" width="100%"></a><br>
-      <sub><b>F1 control legend</b> ? complete keyboard and mouse reference, overlaid in game.</sub>
+      <a href="docs/assets/launcher-icon.png"><img src="docs/assets/launcher-icon.png" width="150" height="150" alt="Generated Unicorn Crown launcher icon"></a><br>
+      <sub><b>Launcher icon</b> — original glass-and-gold Unicorn Crown, embedded as a 16–256 px .ico in the EXE and window.</sub>
     </td>
   </tr>
 </table>
@@ -130,7 +142,7 @@
 | **OS** | Windows 10 x64 (1903+) or Windows 11 |
 | **GPU** | A Vulkan 1.3 capable GPU and current driver. Tested on **Intel Iris Xe**; the native renderer requires the standard modern Vulkan features listed in the upstream README. |
 | **Game packages** | Your own **Europe CUSA35792 base game PKG (v1.00)** and **update PKG (v1.05)** ? or an already extracted, merged v01.05 dump folder (~7.4 GB). |
-| **Release** | The clean `UnicornOverlordEU-portable` package (~300 MB). In the development workspace it lives at `dist\UnicornOverlordEU-portable\`. |
+| **Release** | The clean `UnicornOverlordEU-portable` package (~311 MB). In the development workspace it lives at `dist\UnicornOverlordEU-portable\`. |
 | **Disk space** | About **9 GB free** during extraction (base + update + rollback backup). |
 | **Host tools** | **None** for the portable release ? no Python, MSYS2, browser or external Orbis install. The bundled Orbis CLI is included. |
 
@@ -219,7 +231,7 @@ UnicornOverlordEU-portable/
 | Prepare step | `UO-EU-Launcher.exe --prepare-from-pkg --base-pkg={input:game} --update-pkg={input:update} --state-dir={data}` |
 | Prepare output | `{data}/game/CUSA35792-base` (declared in `prepare.done` with eboot, CPKs and param.sfo) |
 | Start command | `UO-EU-Launcher.exe --game={data}/game/CUSA35792-base --state-dir={data} --autolaunch` |
-| Configuration | `{data}/vw.ini`, with the 17 real runtime settings and 720p/bilinear/borderless defaults |
+| Configuration | `{data}/vw.ini`, with the 18 real runtime settings and 720p/bilinear/borderless defaults |
 | Saves | `{data}/run/user/savedata` |
 | Schema check | Official Draft-07 schema: **0 errors** |
 | Setup flow check | Verified with the real base + update PKGs: progress lines, 7,396,616,846-byte validated dump, and `progress 1 Already built` on repeat |
@@ -228,7 +240,7 @@ UnicornOverlordEU-portable/
 
 **What remains for public one-click setup:**
 
-1. Publish the package as a ZIP with `recomplauncher.json` at the archive root (for example `UnicornOverlordEU-v0.3.0-Windows-x64.zip`) to a real release host.
+1. Publish the package as a ZIP with `recomplauncher.json` at the archive root (for example `UnicornOverlordEU-v0.3.1-Windows-x64.zip`) to a real release host.
 2. List the project on RecompLauncher so it can download and install that release.
 
 No public download URL, release listing or one-click installer is claimed until that external publishing step is completed.
@@ -284,7 +296,7 @@ The **Insert** key (or **R3 + L2** on a controller) opens the runtime's own sett
 | --- | --- | --- |
 | Move (left stick) | `W A S D` | Left stick |
 | Battle-map camera (right stick) | Arrow keys | Right stick |
-| Menus | `W A S D`, arrows, mouse movement (pointer-directed D-pad pulses), wheel | D-pad / left stick |
+| Menus / start screen | `W A S D`, arrows, mouse movement (**virtual left stick**, proportional hold), wheel | D-pad / left stick |
 | Cross / confirm | `Space` or left click | Xbox `A` / DualShock 4 Cross |
 | Circle / cancel | `Left Shift` or right click | Xbox `B` / DualShock 4 Circle |
 | Square / Triangle | `E` / `Q` | Xbox `X` / `Y` · DualShock Square / Triangle |
@@ -294,17 +306,20 @@ The **Insert** key (or **R3 + L2** on a controller) opens the runtime's own sett
 | D-pad | `I J K L` | D-pad |
 | Options | `Enter` | Xbox Menu / DualShock Options |
 | Touchpad | `Tab` (left) / `Backspace` (right) | Xbox Back / DualShock touchpad |
-| Keyboard legend | `F1` toggles the on-screen key table | — |
+| Keyboard legend | `F1` toggles the keycap legend | — |
+| In-game key icons | `F2` toggles the on-screen keyboard icon bar | — |
 | Runtime overlay | `Insert` | `R3 + L2` |
 
-- **Battle map:** the game's own glove cursor follows the mouse directly; left click selects or targets.
-- **Menus:** mouse movement and wheel notches are translated into **pointer-directed D-pad pulses**. This is not absolute hover/hit-testing — the game's menu code was not given a generic direct hit-test hook. Reversing mouse direction clears queued residual movement so equal down/up movement returns to the same item.
-- **Prompts:** button icons can follow the last active device (**Auto**) or be forced to **PlayStation**, **Xbox** or **Nintendo**. Keyboard/mouse input shows Xbox-letter sprites because the game has no keyboard sprite set; **F1** shows the full keyboard/mouse legend.
-- **Focus safety:** losing focus or opening the overlay clears held input state. Controller input is implemented through SDL3 (Xbox and DualShock mappings, hotplug/reconnect, remapping via `key_map`/`pad_map`). Physical Xbox and DualShock 4 hardware and audible audio quality were not available on the test machine and remain unverified by hardware testing.
+- **Pointer capture:** while the game window is focused and the overlay is closed, SDL relative mouse mode captures the pointer. Menu movement and the battle-map glove cursor are therefore unbounded — they never stop when a physical mouse reaches a desktop or window edge. Losing focus or opening the overlay releases the pointer; `VW_MOUSE_CAPTURE=0` restores edge-limited motion.
+- **Start/title and menu mouse = virtual left stick:** mouse travel is accumulated in points. Every **24 points** (at a 918-high reference window) pushes a virtual left stick for **150 ms** along that axis; while the hold lasts the pad sample carries `left_x`/`left_y` exactly like a held stick, so the game does its own repeat and a longer movement moves through the menu just like holding a thumbstick. Equal reverse travel cancels the hold and returns to the same item. Verified on the real title window: a 100-point flick moved New Game → Load Game → Library → System → Exit Game. Wheel notches remain one-sample D-pad scroll pulses. This is still not absolute hover/hit-testing — the game has no generic menu hit-test hook.
+- **Battle map:** the game's own glove cursor follows the mouse directly (the user confirmed in-game camera/glove movement already works perfectly); left click selects or targets, right click cancels, arrow keys move the camera.
+- **Keyboard icons in game:** an on-screen **keyboard icon bar** draws gold-rimmed keycaps for the current bindings while keyboard/mouse is the latest active device (menu layout: WASD Navigate, Space Confirm, Left Shift Back, Enter Options, Tab Touchpad, F1 Keys; battle-map layout: mouse Cursor, LMB Select, RMB Back, arrows Camera, Options, F1 Keys). It hides when a controller is the last device, respects remapped keys, toggles with **F2**, and has a live **Keyboard icon bar** switch in Settings. **F1** opens the full keycap legend. The launcher Controls page reflects this.
+- **Controller prompts:** `button_icons` can follow the last active device (**Auto**) or be forced to **PlayStation**, **Xbox** or **Nintendo**. Keyboard/mouse play shows the game's Xbox-letter fallback sprites plus the overlay keycap bar, because the game has no keyboard glyph sprite set. These input/HUD additions are in the default native EU runtime; the optional shadPS4 fallback binary is unchanged.
+- **Focus safety:** the capture recentre warp is ignored for 180 ms after focus/overlay changes, so the title selection and glove cursor never jump; losing focus or opening the overlay releases the pointer and clears held input state (a 1 px real mouse nudge switches the active device to keyboard without moving an item). Controller input uses SDL3 (Xbox and DualShock mappings, hotplug/reconnect, remapping via `key_map`/`pad_map`). Physical Xbox and DualShock 4 hardware and audible audio quality were not available on the test machine and remain unverified by hardware testing.
 
 ## Settings
 
-The Rust launcher exposes **17 real runtime settings**. Changes marked **Live** apply on the next frame; **Restart** options are read at launch and require stopping/relaunching the game.
+The Rust launcher exposes **18 real runtime settings**. Changes marked **Live** apply on the next frame; **Restart** options are read at launch and require stopping/relaunching the game.
 
 | Group | Key | Launcher default | Applies | Notes |
 | --- | --- | --- | --- | --- |
@@ -321,6 +336,7 @@ The Rust launcher exposes **17 real runtime settings**. Changes marked **Live** 
 | Upscaling | `anime4k` | `0` (off) | Live | 0 off, 1 Fast, 2 Quality |
 | Controls | `stick_dead_zone` | `15` | Live | 0–40% dead zone |
 | Controls | `button_icons` | Auto (`""`) | Live | `""` Auto, `playstation`, `xbox`, `nintendo` |
+| Controls | `keyboard_hud` | `1` (on) | Live | In-game keycap prompt bar for keyboard/mouse; F2 toggles it |
 | Advanced | `show_fps` | `0` (off) | Live | FPS overlay |
 | Advanced | `frames_queued` | `1` | Restart | GPU frames allowed ahead: 1, 2 or 0 (unbounded) |
 | Advanced | `deferred_readback` | `1` (on) | Restart | Deferred guest image readbacks |
@@ -369,7 +385,7 @@ flowchart LR
 4. **Runtime (`src/runtime_*.c`):** PS4 services used by the game ? threads, memory, files, audio, video decoding, controllers, saves, PSN stand-ins, and input/mouse handling.
 5. **Native renderer (`src/native_*.c`, `gpu/platform/`):** hooks the game's statically linked Gnmx graphics calls and draws with Vulkan. GPU shaders are translated to SPIR-V from your executable at first start; there is no full GPU emulation on this path.
 6. **Fallback renderer (`patches/shadps4-fill-shader-clear-fix.patch`):** vendored shadPS4 video core from upstream's `shadps4-edition` branch, used only if selected. The patch disables the `FillShaderClear` HLE fast path by default because the EU additive glow target accumulated to white.
-7. **Native Rust launcher (`launcher-rs/`):** real desktop app built with **eframe/egui** ? custom-painted glass cards, glowing buttons, embedded official key art, logo, character renders and OFL fonts. It validates dumps, edits all 17 settings, launches/stops the frozen helper and streams run logs. There is **no local HTTP server and no browser UI**. The frozen helper embeds the upstream Python runtime with PyInstaller, so the end user does not need Python installed.
+7. **Native Rust launcher (`launcher-rs/`):** real desktop app built with **eframe/egui** ? custom-painted glass cards, glowing buttons, embedded official key art, logo, character renders and OFL fonts. It validates dumps, edits all 18 settings, launches/stops the frozen helper, streams run logs and carries an embedded multi-resolution icon/version resource. There is **no local HTTP server and no browser UI**. The frozen helper embeds the upstream Python runtime with PyInstaller, so the end user does not need Python installed.
 
 ### Verified Europe address map
 
@@ -394,7 +410,7 @@ Tools and map: [`upstream/tools/re/eu_cusa35792_map.json`](upstream/tools/re/eu_
 | `upstream/` | Base port source (`hachi23/unicorn_overlord_pc` v1.8.0) + native EU mapping, input, mouse, overlay and EU profile changes |
 | `patches/` | Fallback renderer fix (`shadps4-fill-shader-clear-fix.patch`, applied to upstream's `shadps4-edition` branch) |
 | `launcher-rs/` | Native Rust desktop launcher (eframe/egui), backend validation/PKG extraction, unit tests (`Cargo.toml`, `src/`) |
-| `launcher-rs/assets/` | Official key art, logo, character renders, screenshots and OFL fonts embedded into the launcher (`SOURCES.md` lists origins) |
+| `launcher-rs/assets/` | Official key art, logo, character renders, screenshots and OFL fonts, plus the original generated `icon/` (SVG, PNG, ICO, RC, generator) embedded into the launcher (`SOURCES.md` lists origins) |
 | `third_party/orbis/` | Bundled Orbis CLI v0.6.0 binary + MIT/Apache-2.0 licenses and source note |
 | `scripts/prepare-game.ps1` + `Prepare-Game.cmd` | Standalone interactive base/update PKG extract-and-merge script |
 | `recomplauncher.json` | Schema-validated RecompLauncher manifest with PKG inputs, prepare step and headless start |
@@ -471,7 +487,7 @@ cargo build --release
 Copy-Item .\target\release\uo-eu-launcher.exe ..\UO-EU-Launcher.exe -Force
 ```
 
-The launcher embeds its UI, images and fonts with `include_bytes!` from `launcher-rs/assets/`; rebuild the binary after changing them. The logo, key art, character renders and screenshots come from the official Unicorn Overlord site and are credited in `launcher-rs/assets/SOURCES.md`. The frozen helper in `runner/` is built from `upstream/run.py` + `upstream/scripts` using PyInstaller 6.22.3 and ships already built in the portable release.
+The launcher embeds its UI, images and fonts with `include_bytes!` from `launcher-rs/assets/`; rebuild the binary after changing them. `build.rs` compiles `assets/icon/launcher.rc` with the Windows SDK `rc.exe` (found automatically, or set `RC=...`) and links the icon + version info into the EXE without extra Cargo crates. The original **Unicorn Crown** icon is generated by `assets/icon/make_icon.py` from `launcher_icon.svg` (headless Edge + Pillow); regenerate it with `python assets/icon/make_icon.py`. The logo, key art, character renders and screenshots come from the official Unicorn Overlord site and are credited in `launcher-rs/assets/SOURCES.md`. The frozen helper in `runner/` is built from `upstream/run.py` + `upstream/scripts` using PyInstaller 6.22.3 and ships already built in the portable release.
 
 ### Standalone PKG script
 
@@ -492,13 +508,15 @@ With no parameters it prompts for the base PKG, update PKG and output folder (de
 | EU map validation | 128/128 sites unique, 33/33 relations, 3/3 globals, 41/41 ranges; **PASS** |
 | Import check (EU + CUSA36381) | **0 missing** ? 160 HLE symbols |
 | Native build smoke tests | `test_build` ? `build: ok`; `pad-map-test` ? PASS; platform test ? ok |
+| Session 10 native tests | `upstream/out/vwport.exe` **12,173,824 bytes**, SHA-256 `c448a804…b31838a23`; `tests/test_pad.c` compiled with `-Werror` and **PASS** (virtual left-stick menu hold/cancel/decay, wheel, button icons, keyboard icon bar toggle) |
 | Upstream Python suite | **245 tests** ? only the 2 known Windows symlink-privilege `WinError 1314` errors, 31 skipped |
-| Rust launcher | `cargo test` **9/9**; release build success ? 8,343,552 bytes, SHA-256 `38062c1c?140f411`; native UI pages (Play, Setup, Settings, Controls, About) captured and visually checked |
+| Rust launcher | `cargo test` **9/9** (18-setting schema); release build 0.3.1 → **8,516,608 bytes**, SHA-256 `40a1abba…e57d6784`; embedded icon + version info verified; UI pages (Play, Setup, Settings, Controls, About) captured and visually checked; `keyboard_hud` toggle shown in Settings |
+| Start-menu mouse + keyboard icons | Focused 1632×918 title run: 100-point mouse flick moved New Game → Load Game → Library → System → Exit Game during the 600 ms virtual stick hold; equal reverse travel cancels the hold in unit tests; focus recentre warps suppressed; timed keyboard icon bar visible on title; real F1/F2 keys toggle the keycap legend and icon bar |
 | Built-in PKG extraction | Real base v1.00 + update v1.05 PKGs: 53 files / **7,396,616,846 bytes**, merged `eboot.bin` SHA-256 matches, progress lines emitted, invalid inputs refused, Orbis failure cleans partial output; cancel/cleanup logic unit-tested |
 | RecompLauncher prepare | Schema **0 errors**; first run extracts + validates and exits 0; second run prints `progress 1 Already built` and exits 0; wrong inputs report `wrong-input game/update ?` |
 | Standalone script | `-Help`, `-CheckOnly`, bad header and non-empty output checks pass; full extract+merge with the bundled Orbis CLI succeeded from the portable copy |
 | Portable release test | Passed from an external temp copy with **Python and MSYS2 removed from `PATH`**: standalone script + bundled Orbis extraction, `progress 1 Already built`, native glass GUI screenshot, native autolaunch and shadPS4 fallback autolaunch from the temp package, clean stop, **0 leftover vwport/runner processes** |
-| Release hygiene | **1,593 files ? 325,843,135 bytes (~310.75 MB)**; forbidden game-data/test/cache/log files: **0**; Orbis + licenses, Rust notices/licenses, OFL fonts and art sources included |
+| Release hygiene | **1,593 files · 326,080,368 bytes (~310.97 MB)**; forbidden game-data/test/cache/log files: **0**; Orbis + licenses, Rust notices/licenses, OFL fonts, art sources and new launcher icon included |
 
 ## Troubleshooting
 
@@ -509,7 +527,8 @@ With no parameters it prompts for the base PKG, update PKG and output folder (de
 | **"Cannot create 6080 MiB of guest memory / too little free memory"** | The PS4 guest reservation needs enough free RAM plus Windows pagefile commit headroom. Close memory-heavy apps, or increase the Windows paging file/commit limit, then relaunch. |
 | **Battle performance is lower than expected** | Confirm you are on the native renderer. Use Borderless 1920×1080, `720p` render resolution, FSR 1 off, VSync on, and close GPU-heavy background apps. Update your graphics driver. |
 | **White bloom/dome on the prologue** | You are likely on the old shadPS4 HLE path. Use the native renderer (default), or the bundled fixed shadPS4 fallback. Do not set `VW_FILL_SHADER_CLEAR=1` — that re-enables the faulty diagnostic path. |
-| **Mouse menu selection feels fast/slow** | Menu mouse movement is intentionally translated into D-pad pulses. Tunables: `VW_MENU_MOUSE_THRESHOLD` (points; default 14 at 918-high, clamped 4–80), `VW_MENU_REPEAT_MS` (80), `VW_MENU_WHEEL_REPEAT_MS` (70). |
+| **Mouse menu selection feels fast/slow** | Menu mouse travel pushes a virtual left stick. Tunables in `vw.ini` or environment: `VW_MENU_MOUSE_THRESHOLD` (points per stick step; default 24 at 918-high, clamped 4–80), `VW_MENU_REPEAT_MS` (how long each step holds the stick; default 150 ms, clamped 20–500), `VW_MENU_WHEEL_REPEAT_MS` (70). Set `VW_MOUSE_CAPTURE=0` only if you want the old edge-limited pointer behavior. |
+| **No keyboard icons in the HUD** | Make a keyboard/mouse movement or press a mapped key so keyboard/mouse is the last active device, and toggle **F2** (or Settings → Keyboard icon bar / `keyboard_hud=1`). The bar hides automatically when a controller was the last input. |
 | **Controller does not respond** | Use a controller SDL3 recognizes as an Xbox or DualShock 4 layout; reconnect after launch. Set **Button icons** to Auto, Xbox, PlayStation or Nintendo. Physical hardware compatibility is still awaiting wider testing. |
 | **Where did the game crash?** | Check `launcher\\data\\logs\\` and `launcher\\data\\run\\logs\\last_run.log`, or open the **Logs** page in the launcher. For a headless RecompLauncher-style launch, run `UO-EU-Launcher.exe --game "<dump>" --autolaunch`; add `--base-pkg=<base.pkg> --update-pkg=<update.pkg>` to extract and launch in one go. |
 | **I want a fully self-contained launcher** | The shipped launcher is a native Rust desktop app (eframe/egui + image); the frozen upstream helper embeds Python because the upstream preparation pipeline is Python. No external Python installation is needed, but the game runtime toolchain is not 100% Rust. |
@@ -518,8 +537,8 @@ With no parameters it prompts for the base PKG, update PKG and output folder (de
 
 - **60 FPS is not reached** in the saved tutorial battle on Intel Iris Xe (best steady average ~43.8–45.3 FPS at 720p bilinear). Title and dialogue scenes are much lighter (~58–60 FPS). Results on other GPUs will vary.
 - **No FSR 3.1 Frame Generation** — missing motion-vector/depth/UI-mask/swapchain inputs in this 2D renderer; see the note above.
-- **Menu mouse navigation is pointer-directed D-pad movement**, not direct hover/hit-testing. The battle-map glove cursor is direct.
-- **Keyboard/mouse prompts use Xbox-letter sprites** plus the F1 legend, because the game has no keyboard glyph set.
+- **Menu mouse navigation is a virtual left-stick push**, not direct hover/hit-testing; the battle-map glove cursor is direct. Start/title menu movement, reversal, focus safety and the keyboard icon bar were verified in the native runtime.
+- **Keyboard icons are an overlay** (in-game keycap bar + F1 keycap legend) rather than keyboard sprites baked into the game's controller prompt atlas; controller players still see the game's PlayStation/Xbox/Nintendo prompt sprites. **The shadPS4 fallback binary was not rebuilt** with these mouse/HUD changes.
 - **EU text-language switching is unavailable** (`text_language=false`). The EU dump ships English, French, Italian, German and Spanish; the Asia text-language slots belong to `CUSA36381`.
 - **Physical controller hardware and audible audio quality remain unverified** on the build machine. WASAPI initialization and keyboard/mouse + scripted input were verified.
 - **Coverage is limited to the verified flow** — prologue, story scenes, tutorial battle, Stage Menu, manual save slot 01, restart and Load Game. The whole campaign has not been exhaustively played end-to-end.
@@ -555,8 +574,8 @@ With no parameters it prompts for the base PKG, update PKG and output folder (de
 ### Project-specific Europe work
 
 - **Europe CUSA35792 v01.05 support** — EU build profile, reproducible CUSA36381 v01.04 → CUSA35792 v01.05 address map (128 unique sites, 33 relations, 3 globals, 41 ranges) and verified native hooks.
-- **Native input & UI experience** — F1 keyboard legend, mouse/wheel menu navigation, direct battle-map glove cursor, active-device prompt switching, focus-loss cleanup and input remapping compatibility.
-- **Native Rust launcher, PKG installer & release** — native eframe/egui glass desktop UI with embedded official artwork and OFL fonts, built-in base/update PKG extraction and merge (plus `Prepare-Game.cmd`), game identity validation, 17-setting persistence, launch/stop/logs pages, portable packaging and RecompLauncher setup-step integration.
+- **Native input & UI experience** — virtual left-stick mouse navigation on the start menu (proportional hold, exact reversal, unbounded pointer capture), direct battle-map glove cursor, F1 keycap legend, in-game keyboard icon bar (F2), active-device prompt switching, capture-warp suppression, focus-loss cleanup and input remapping compatibility.
+- **Native Rust launcher, icon, PKG installer & release** — native eframe/egui glass desktop UI with embedded official artwork, generated Unicorn Crown icon/EXE resources and OFL fonts, built-in base/update PKG extraction and merge (plus `Prepare-Game.cmd`), game identity validation, 18-setting persistence, launch/stop/logs pages, portable packaging and RecompLauncher setup-step integration.
 - **Fallback correctness** — root-cause investigation and targeted `FillShaderClear` HLE fallback for the Europe white-dome/bloom artifact.
 
 Special thanks to the PS4 homebrew, preservation and recompilation communities whose open tooling and documentation made this work possible.

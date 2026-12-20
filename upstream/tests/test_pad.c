@@ -34,6 +34,7 @@ static void inject(const char *path, const char *tokens) {
 
 int main(void) {
 #ifdef _WIN32
+    _set_error_mode(_OUT_TO_STDERR); /* assertion failures print to stderr instead of a dialog */
     char path[512];
     const char *temp=getenv("TEMP");
     if (!temp || !*temp) temp=getenv("TMP");
@@ -134,14 +135,25 @@ int main(void) {
     assert(pad_read_state(1,&data)==0 && data.left_x==188 && data.left_y==128);
     assert(pad_read_state(1,&data)==0 && data.left_x==188);
     assert(pad_read_state(1,&data)==0 && data.left_x==128);
-    /* Mouse menu navigation: relative motion becomes one-sample D-pad pulses; the wheel
-     * scrolls with its own cooldown; the button prompt setting accepts explicit families. */
-    inject(path,"mouse=14,0");
-    assert(pad_read_state(1,&data)==0 && (data.buttons & BTN_RIGHT));
-    assert(pad_read_state(1,&data)==0 && !(data.buttons & BTN_RIGHT));
+    /* Mouse menu navigation: travel pushes a virtual left stick. One threshold (24 points)
+     * holds it pushed for one 150 ms step without D-pad pulses; equal reverse travel cancels the
+     * hold; a longer travel holds longer and decays back to centre. */
+    inject(path,"mouse=24,0");
+    assert(pad_read_state(1,&data)==0 && data.left_x==255 && data.left_y==128);
+    assert(!(data.buttons & (BTN_UP|BTN_DOWN|BTN_LEFT|BTN_RIGHT)));
+    assert(pad_read_state(1,&data)==0 && data.left_x==255 && data.left_y==128);
+    inject(path,"mouse=-24,0");
+    assert(pad_read_state(1,&data)==0 && data.left_x==128 && data.left_y==128);
     inject(path,"");
     usleep(150000);
-    assert(pad_read_state(1,&data)==0 && !(data.buttons & (BTN_UP|BTN_DOWN|BTN_LEFT|BTN_RIGHT)));
+    assert(pad_read_state(1,&data)==0 && data.left_x==128 && data.left_y==128);
+    inject(path,"mouse=0,72"); /* three steps: 450 ms of downward stick */
+    assert(pad_read_state(1,&data)==0 && data.left_y==255 && data.left_x==128);
+    usleep(500000);
+    assert(pad_read_state(1,&data)==0 && data.left_y==128 && data.left_x==128);
+    inject(path,"");
+    usleep(30000);
+    /* Wheel notches stay D-pad pulses with their own cooldown. */
     runtime_pad_mouse_wheel(1.0f);
     assert(pad_read_state(1,&data)==0 && (data.buttons & BTN_UP));
     assert(pad_read_state(1,&data)==0 && !(data.buttons & BTN_UP));
@@ -158,7 +170,15 @@ int main(void) {
     setenv("VW_BUTTON_ICONS","keyboard",1);
     assert(button_icons_style(NULL)==1);
     unsetenv("VW_BUTTON_ICONS");
+    /* Keyboard icon bar: visible while keyboard/mouse is active, toggled by F2. */
+    setenv("VW_KEYBOARD_HUD","1",1);
+    assert(runtime_pad_keyboard_hud_visible()==1);
+    runtime_pad_keyboard_hud_toggle();
+    assert(runtime_pad_keyboard_hud_visible()==0);
+    runtime_pad_keyboard_hud_toggle();
+    assert(runtime_pad_keyboard_hud_visible()==1);
+    unsetenv("VW_KEYBOARD_HUD");
     SDL_Quit();
     unlink(path);
-    puts("PASS: pad ABI, debug camera chord, left/right clicks, SDL touch coordinates, overlay capture, scripted mouse, stick nudge, mouse menu, wheel, button icons");
+    puts("PASS: pad ABI, debug camera chord, left/right clicks, SDL touch coordinates, overlay capture, scripted mouse, stick nudge, virtual left-stick menu mouse, wheel, button icons, keyboard icon bar");
 }

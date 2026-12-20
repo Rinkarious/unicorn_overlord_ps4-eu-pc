@@ -73,7 +73,9 @@ pub fn schema() -> Vec<Setting> {
             min: 0, max: 0, unit: "", live: false, help: "Native renderer only: 21:9 and 32:9 are experimental ultrawide ratios; 16:10 is for Steam Deck / WUXGA. Read at launch." },
         Setting { key: "button_icons", group: "controls", label: "Button icons", kind: "choice", default: "",
             options: &[("", "Auto (last active device)"), ("playstation", "PlayStation"), ("xbox", "Xbox"), ("nintendo", "Nintendo")],
-            min: 0, max: 0, unit: "", live: true, help: "Prompt icons in game. Auto follows the last active input device; keyboard/mouse shows Xbox-letter prompts because the game has no keyboard sprites." },
+            min: 0, max: 0, unit: "", live: true, help: "Controller prompt icons in game. Auto follows the last active input device; keyboard/mouse shows the game's Xbox-letter fallback plus the in-game keyboard icon bar." },
+        Setting { key: "keyboard_hud", group: "controls", label: "Keyboard icon bar", kind: "bool", default: "1", options: &[], min: 0, max: 0, unit: "", live: true,
+            help: "In-game keycap prompt bar while keyboard/mouse is the active input, with icons for Confirm, Back, Options, Touchpad and map controls. F2 toggles it in game." },
     ]
 }
 
@@ -700,10 +702,11 @@ pub fn fsr_note() -> &'static str {
 }
 pub const KEYBOARD_DEFAULTS: &[(&str, &str)] = &[
     ("Move (left stick)", "W A S D"), ("Battle map camera (right stick)", "Arrow keys"),
-    ("Menus", "W A S D / arrow keys / mouse move / wheel"),
+    ("Menus", "W A S D / arrow keys / mouse (virtual left stick) / wheel"),
     ("Cross - confirm", "Space or left click"), ("Circle - cancel", "Left Shift or right click"),
     ("Square", "E"), ("Triangle", "Q"), ("L1 / R1", "1 / 3"), ("L2 / R2", "R / F"), ("L3 / R3", "Z / C"),
     ("D-pad", "I J K L"), ("Options", "Enter"), ("Touchpad", "Tab (left) / Backspace (right)"),
+    ("In-game key icons", "F2 toggles the keycap bar - F1 shows the full legend"),
 ];
 pub const GAMEPAD_DEFAULTS: &[(&str, &str)] = &[
     ("Cross / Circle / Square / Triangle", "A / B / X / Y on Xbox · Cross / Circle / Square / Triangle on DualShock 4"),
@@ -720,9 +723,10 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("uo-launcher-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let app = App::new(PathBuf::from(r"C:\nonexistent"), dir.clone(), None);
-        assert_eq!(app.settings().len(), 17);
+        assert_eq!(app.settings().len(), 18);
         assert_eq!(app.settings().get("renderer").unwrap(), "native");
         assert!(normalize("button_icons", "").is_ok());
+        assert_eq!(normalize("keyboard_hud", "1").unwrap(), "1");
         assert!(normalize("renderer", "bogus").is_err());
         assert!(normalize("rcas_strength", "101").is_err());
         let mut up = BTreeMap::new();
