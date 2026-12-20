@@ -640,6 +640,6 @@
       "ram": "16 GB",
       "storage": "About 9 GB free for extraction and rollback plus saves"
     },
-    "notes": "Tested on Intel Iris Xe (Vulkan 1.3.280) with the Europe CUSA35792 v01.05 dump. Easy Setup accepts your own base v1.00 and update v1.05 PKG files and extracts/merges them with the bundled Orbis CLI. Physical controllers and audible audio quality are unverified; keyboard/mouse is the verified input. FSR 3.1 frame generation is not offered; spatial FSR 1 + RCAS and lower internal render resolutions are the supported performance path."
+    "notes": "Tested on Intel Iris Xe (Vulkan 1.3.280) with the Europe CUSA35792 v01.05 dump. Easy Setup accepts your own base v1.00 and update v1.05 PKG files and extracts/merges them with the bundled Orbis CLI. Physical controllers and audible audio quality are unverified; keyboard/mouse is the verified input. Spatial FSR 1 + RCAS and lower internal render resolutions are available options."
   }
 }

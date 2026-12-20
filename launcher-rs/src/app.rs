@@ -656,7 +656,7 @@ impl App {
             ("elapsed", Json::Num(elapsed as f64)), ("settings", settings_to_json(&settings)),
             ("schema", schema_json()), ("defaults", Json::Obj(defaults)),
             ("extract", self.extract_status_json()),
-            ("unavailable", unavailable_json()), ("fsr_note", Json::str(fsr_note())),
+            ("unavailable", unavailable_json()),
             ("keyboard_defaults", pairs_json(KEYBOARD_DEFAULTS)), ("gamepad_defaults", pairs_json(GAMEPAD_DEFAULTS)),
             ("logs", o(vec![("source", log_source.map(Json::Str).unwrap_or(Json::Null)), ("lines", arr(log_lines.into_iter().map(Json::Str).collect()))])),
         ])
@@ -693,12 +693,8 @@ fn schema_json() -> Json {
 fn unavailable_json() -> Json {
     arr(vec![
         o(vec![("label", Json::str("Text language switch")), ("detail", Json::str("The EU dump ships English, French, Italian, German and Spanish text only; the Japanese and Chinese text-language slots are CUSA36381-specific."))]),
-        o(vec![("label", Json::str("Direct generic menu hover / hit-testing")), ("detail", Json::str("No reliable generic UI hit-test hook was established; menus use pointer-directed D-pad navigation, while the battle map uses the game's native glove cursor with direct placement."))]),
+        o(vec![("label", Json::str("Direct generic menu hover / hit-testing")), ("detail", Json::str("No reliable generic UI hit-test hook was established; menus use virtual left-stick mouse navigation, while the battle map uses the game's native glove cursor with direct placement."))]),
     ])
-}
-#[allow(dead_code)]
-pub fn fsr_note() -> &'static str {
-    "FSR 3.1 frame generation is not offered: this 2D sprite renderer has no per-pixel motion vectors, depth buffer, camera jitter or separate UI/reactive mask, and the presenter cannot supply FSR 3's swapchain/UI-composition inputs. Spatial FSR 1 upscaling + RCAS remain the supported path; fake frame duplication is not used."
 }
 pub const KEYBOARD_DEFAULTS: &[(&str, &str)] = &[
     ("Move (left stick)", "W A S D"), ("Battle map camera (right stick)", "Arrow keys"),

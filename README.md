@@ -40,7 +40,7 @@
 
 - **Native Europe runtime** ? a verified, reproducible address map from the exact **CUSA36381 v01.04** reference to **CUSA35792 v01.05** enables the native renderer and PC features on the Europe build. No blind offset deltas and no CUSA36381-only assumptions.
 - **Built-in PKG installer** ? choose your base game **v1.00** PKG and update **v1.05** PKG in the launcher. The bundled Orbis CLI extracts the base, merges the update, validates the merged eboot and selects the ready-to-play folder automatically ? with live phase, log and cancel controls. A standalone prompt-based script (`Prepare-Game.cmd`) does the same from the terminal.
-- **Native Rust glass launcher** ? `UO-EU-Launcher.exe` is a real desktop application built with **Rust + eframe/egui**, not a localhost web page. It features frosted glass panels, large glowing buttons, embedded official Unicorn Overlord key art, logo, character renders and open-source fonts, plus a generated glass-and-gold **Unicorn Crown** app icon embedded in the executable, game validation, 18 settings, launch/stop control, live logs, controls reference and credits. **No browser, localhost server, Python or MSYS2 is needed on the host.**
+- **Native Rust glass launcher** ? `UO-EU-Launcher.exe` is a real desktop application built with **Rust + eframe/egui**, not a localhost web page. It features frosted glass panels, large glowing buttons, embedded official Unicorn Overlord key art, logo, character renders and open-source fonts, plus a generated glass-and-gold **Unicorn Crown** app icon embedded in the executable, game validation, 18 settings, mouse-wheel scrolling on every page, launch/stop control, live logs, controls reference and credits. **No browser, localhost server, Python or MSYS2 is needed on the host.**
 - **Fully usable PC controls** ? native keyboard and mouse input, an **F1** keycap legend, an in-game **keyboard icon bar** (F2), unbounded pointer capture, **start/title menu mouse navigation on a virtual left stick** (proportional travel, natural repeat, exact reversal), direct mouse-driven battle-map glove cursor, wheel scrolling, controller support through SDL3, and input-aware button prompts.
 - **Real in-game PC options** ? internal render resolutions from **720p to 4K**, aspect-ratio modes, spatial **FSR 1**, **RCAS/CAS** sharpening, **Anime4K**, VSync, FPS limit, button icons and 11 PC rows inside the game's own Options screen.
 - **Save and Load verified** ? manual save to slot 01, restart, **Load Game**, and restoration of the saved tutorial-battle state were exercised at 1632?918 and 1920?1080 borderless.
@@ -57,7 +57,7 @@
 | **Preparation helper** | `runner\uo-runner.exe` ? frozen upstream Python pipeline with embedded runtime; no host Python needed |
 | **Recommended preset** | Native renderer ? `720p` internal render ? bilinear upscale (FSR 1 off) ? RCAS on ? 1920?1080 borderless ? VSync on |
 | **Tested on** | Windows 11 x64 ? Intel Core i5-1235U ? 16 GB RAM ? Intel Iris Xe Graphics ? Vulkan 1.3.280 |
-| **Clean release** | 1,593 files · 326,080,368 bytes (~310.97 MB) · **no game data, saves, tests, logs or caches** |
+| **Clean release** | 1,593 files · 326,078,953 bytes (~310.97 MB) · **no game data, saves, tests, logs or caches** |
 
 ## Screenshots
 
@@ -286,9 +286,6 @@ The **Insert** key (or **R3 + L2** on a controller) opens the runtime's own sett
 - Representative native captures show roughly **58–60 FPS in title/dialogue scenes** and **26–32 FPS in battle/menu captures** at 1920×1080. Those capture runs include input automation and frame dumps and are not a benchmark replacement.
 - The fixed shadPS4 fallback measures roughly **28–29 FPS** in title/story and **17–20 FPS** in battle on the same machine.
 
-> [!NOTE]
-> **Why is FSR 3.1 Frame Generation not included?**
-> AMD's FSR 3.1 Frame Generation requires per-pixel motion vectors, depth, camera jitter, reactive/transparency masks, **required separate UI composition**, and a FidelityFX DX12/Vulkan frame-generation swapchain. AMD also recommends interpolating from at least **60 FPS** pre-interpolation and advises against sub-30 base frame rates. This 2D sprite renderer/presenter produces none of those inputs and targets ~34–46 FPS. Implementing it would require new renderer-level sprite/UI motion-vector and presentation-swapchain work — not a toggle. The project therefore does **not** expose FSR 3.1 Frame Generation and does **not** pass off frame duplication or present smoothing as frame generation. Real spatial **FSR 1 + RCAS** and internal render-resolution control are the supported performance path. Full analysis: [`docs/EU_CUSA35792.md` §20.2](docs/EU_CUSA35792.md#202-frame-generation-precise-blocker-fsr-31-rejected).
 
 ## Input & controls
 
@@ -510,13 +507,14 @@ With no parameters it prompts for the base PKG, update PKG and output folder (de
 | Native build smoke tests | `test_build` ? `build: ok`; `pad-map-test` ? PASS; platform test ? ok |
 | Session 10 native tests | `upstream/out/vwport.exe` **12,173,824 bytes**, SHA-256 `c448a804…b31838a23`; `tests/test_pad.c` compiled with `-Werror` and **PASS** (virtual left-stick menu hold/cancel/decay, wheel, button icons, keyboard icon bar toggle) |
 | Upstream Python suite | **245 tests** ? only the 2 known Windows symlink-privilege `WinError 1314` errors, 31 skipped |
-| Rust launcher | `cargo test` **9/9** (18-setting schema); release build 0.3.1 → **8,516,608 bytes**, SHA-256 `40a1abba…e57d6784`; embedded icon + version info verified; UI pages (Play, Setup, Settings, Controls, About) captured and visually checked; `keyboard_hud` toggle shown in Settings |
+| Rust launcher | `cargo test` **9/9** (18-setting schema); release build 0.3.1 → **8,516,608 bytes**, SHA-256 `e23fca6b…132ab21f`; embedded icon + version info verified; UI pages (Play, Setup, Settings, Controls, About) captured and visually checked; `keyboard_hud` toggle shown in Settings |
+| Launcher scrolling | Main page `ScrollArea` no longer receives a forced scroll offset every frame; mouse-wheel scrolling was verified interactively (Play page scrolls from header down to the gallery), CLI `--scroll` is applied once for screenshots only |
 | Start-menu mouse + keyboard icons | Focused 1632×918 title run: 100-point mouse flick moved New Game → Load Game → Library → System → Exit Game during the 600 ms virtual stick hold; equal reverse travel cancels the hold in unit tests; focus recentre warps suppressed; timed keyboard icon bar visible on title; real F1/F2 keys toggle the keycap legend and icon bar |
 | Built-in PKG extraction | Real base v1.00 + update v1.05 PKGs: 53 files / **7,396,616,846 bytes**, merged `eboot.bin` SHA-256 matches, progress lines emitted, invalid inputs refused, Orbis failure cleans partial output; cancel/cleanup logic unit-tested |
 | RecompLauncher prepare | Schema **0 errors**; first run extracts + validates and exits 0; second run prints `progress 1 Already built` and exits 0; wrong inputs report `wrong-input game/update ?` |
 | Standalone script | `-Help`, `-CheckOnly`, bad header and non-empty output checks pass; full extract+merge with the bundled Orbis CLI succeeded from the portable copy |
 | Portable release test | Passed from an external temp copy with **Python and MSYS2 removed from `PATH`**: standalone script + bundled Orbis extraction, `progress 1 Already built`, native glass GUI screenshot, native autolaunch and shadPS4 fallback autolaunch from the temp package, clean stop, **0 leftover vwport/runner processes** |
-| Release hygiene | **1,593 files · 326,080,368 bytes (~310.97 MB)**; forbidden game-data/test/cache/log files: **0**; Orbis + licenses, Rust notices/licenses, OFL fonts, art sources and new launcher icon included |
+| Release hygiene | **1,593 files · 326,078,953 bytes (~310.97 MB)**; forbidden game-data/test/cache/log files: **0**; Orbis + licenses, Rust notices/licenses, OFL fonts, art sources and new launcher icon included |
 
 ## Troubleshooting
 
@@ -536,7 +534,6 @@ With no parameters it prompts for the base PKG, update PKG and output folder (de
 ## Known limitations
 
 - **60 FPS is not reached** in the saved tutorial battle on Intel Iris Xe (best steady average ~43.8–45.3 FPS at 720p bilinear). Title and dialogue scenes are much lighter (~58–60 FPS). Results on other GPUs will vary.
-- **No FSR 3.1 Frame Generation** — missing motion-vector/depth/UI-mask/swapchain inputs in this 2D renderer; see the note above.
 - **Menu mouse navigation is a virtual left-stick push**, not direct hover/hit-testing; the battle-map glove cursor is direct. Start/title menu movement, reversal, focus safety and the keyboard icon bar were verified in the native runtime.
 - **Keyboard icons are an overlay** (in-game keycap bar + F1 keycap legend) rather than keyboard sprites baked into the game's controller prompt atlas; controller players still see the game's PlayStation/Xbox/Nintendo prompt sprites. **The shadPS4 fallback binary was not rebuilt** with these mouse/HUD changes.
 - **EU text-language switching is unavailable** (`text_language=false`). The EU dump ships English, French, Italian, German and Spanish; the Asia text-language slots belong to `CUSA36381`.
@@ -556,12 +553,11 @@ With no parameters it prompts for the base PKG, update PKG and output folder (de
 ### Base PC port
 
 - **[hachi23/unicorn_overlord_pc](https://github.com/hachi23/unicorn_overlord_pc)** — upstream Unicorn Overlord PC port (v1.8.0, `55dc923`): preparation pipeline, PS4 runtime services, native Vulkan renderer, settings/input framework, overlay, `shadps4-edition` branch, packaging scripts and tests. Licensed **GPL-2.0-or-later**.
-- **[Rinkarious/unicorn_overlord_ps4-eu-pc](https://github.com/Rinkarious/unicorn_overlord_ps4-eu-pc)** — the base fork used for this Europe project.
 
 ### Emulation, graphics & tooling
 
 - **[shadPS4](https://github.com/shadps4-emu/shadPS4)** contributors — the vendored `video_core`, `shader_recompiler` and PS4 GnmDriver/VideoOut components at commit `b4e7ae776071ceb1dd35004577a8719481e1d258` used by the fixed fallback renderer. Licensed **GPL-2.0-or-later**.
-- **AMD GPUOpen / FidelityFX** — spatial **FSR 1 (EASU)** and **RCAS/CAS** integrated in the runtime presenter, and the official FSR 3.1 documentation used to evaluate and reject an invalid frame-generation integration. FSR 3.1 Frame Generation is not included.
+- **AMD GPUOpen / FidelityFX** — spatial **FSR 1 (EASU)** and **RCAS/CAS** integrated in the runtime presenter.
 - **[elripalda/RecompLauncher](https://github.com/elripalda/RecompLauncher)** — RecompLauncher manifest schema, developer documentation and Easy Setup workflow. RecompLauncher is **GPL-3.0**; its manifest schema and conventions were used as a reference, not bundled as a binary.
 - **[saulob/dragons-crown-pro-pc](https://github.com/saulob/dragons-crown-pro-pc)** — architecture and engineering reference. Its source showed that a sibling Vanillaware PC port uses native x86-64 game code plus a shadPS4-derived video core, and its per-build identity/capability-gating discipline informed the EU workflow. No Dragon's Crown Pro code, byte patterns, tables or assets were copied. Licensed **GPL-2.0-or-later**.
 - **[Antti/orbis](https://github.com/Antti/orbis)** contributors — Orbis CLI v0.6.0 (MIT OR Apache-2.0), bundled in `third_party/orbis/orbis.exe` (repo) and `tools/orbis/orbis.exe` (release) and used by the launcher and `prepare-game.ps1` to extract, merge and validate your own PS4 packages.

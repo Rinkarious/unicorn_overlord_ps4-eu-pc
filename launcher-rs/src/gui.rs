@@ -699,6 +699,7 @@ pub struct LauncherApp {
     last_log: Instant,
     frame_count: u32,
     screenshot_requested: bool,
+    initial_scroll_applied: bool,
 }
 
 impl LauncherApp {
@@ -746,6 +747,7 @@ impl LauncherApp {
             last_log: Instant::now() - Duration::from_secs(10),
             frame_count: 0,
             screenshot_requested: false,
+            initial_scroll_applied: false,
         }
     }
 
@@ -914,7 +916,18 @@ impl LauncherApp {
     }
 
     fn draw_page(&mut self, ui: &mut Ui) {
-        egui::ScrollArea::vertical().id_salt(("page_scroll", self.page as u8)).auto_shrink([false, false]).vertical_scroll_offset(self.opts.scroll).show(ui, |ui| {
+        // Only apply the CLI --scroll offset once on the first frame. Passing a scroll offset to
+        // ScrollArea on every frame pins the view to that offset and swallows mouse-wheel scrolling.
+        let mut area = egui::ScrollArea::vertical()
+            .id_salt(("page_scroll", self.page as u8))
+            .auto_shrink([false, false]);
+        if !self.initial_scroll_applied {
+            self.initial_scroll_applied = true;
+            if self.opts.scroll > 0.0 {
+                area = area.vertical_scroll_offset(self.opts.scroll);
+            }
+        }
+        area.show(ui, |ui| {
             ui.add_space(18.0);
             ui.horizontal(|ui| {
                 ui.add_space(24.0);
@@ -1727,11 +1740,11 @@ impl LauncherApp {
                     ui.add_space(4.0);
                     ui.label(RichText::new("Unicorn Overlord Europe (CUSA35792 v01.05) runs from your own legally obtained PS4 dump through the open-source PC port runtime. The original x86-64 game code runs directly on your PC; a verified address map enables the native Vulkan renderer and PC features on the Europe build.").font(f_body(13.0)).color(MUTED));
                     ui.add_space(6.0);
-                    ui.label(RichText::new("• Native EU runtime with 29 verified graphics hooks and 160 HLE imports\n• Built-in PKG extraction and update merging with the bundled Orbis CLI\n• Keyboard, mouse, Xbox and DualShock 4 input with F1 legend\n• Native glass Rust launcher — no localhost server or browser needed\n• Manual save and Load Game verified at 1632×918 and 1920×1080\n• 720p bilinear default: about 44 FPS in the saved tutorial battle on Intel Iris Xe").font(f_medium(12.5)).color(INK));
+                    ui.label(RichText::new("• Native EU runtime with 29 verified graphics hooks and 160 HLE imports\n• Built-in PKG extraction and update merging with the bundled Orbis CLI\n• Keyboard, mouse, Xbox and DualShock 4 input with F1 keycap legend and F2 keyboard icon bar\n• Native glass Rust launcher — no localhost server or browser needed\n• Manual save and Load Game verified at 1632×918 and 1920×1080\n• 720p bilinear default: about 44 FPS in the saved tutorial battle on Intel Iris Xe").font(f_medium(12.5)).color(INK));
                     ui.add_space(8.0);
                     ui.label(RichText::new("Credits: VanillaWare / ATLUS / SEGA (game); hachi23 and contributors (upstream Unicorn Overlord PC port, GPL-2.0-or-later); Rinkarious (Europe port and launcher); shadPS4 contributors (fallback video core, GPL-2.0-or-later); AMD FidelityFX (spatial FSR 1 + RCAS); Antti/orbis contributors (Orbis CLI, MIT/Apache-2.0); elripalda/RecompLauncher (manifest schema); saulob/dragons-crown-pro-pc (architecture reference). Launcher built with Rust, eframe/egui and image (MIT/Apache-2.0); fonts Cinzel Decorative and Barlow (SIL OFL 1.1). Official key art and screenshots © ATLUS / SEGA from unicornoverlord.atlus.com.").font(f_body(11.8)).color(FAINT));
                     ui.add_space(8.0);
-                    ui.label(RichText::new("No game data is included or downloaded. Do not redistribute PKG files, dumps, CPK archives or saves. Not affiliated with or endorsed by ATLUS, SEGA, VanillaWare or Sony Interactive Entertainment. FSR 3.1 frame generation is not offered; spatial FSR 1 + RCAS and internal render resolution are the supported performance path.").font(f_body(11.5)).color(FAINT));
+                    ui.label(RichText::new("No game data is included or downloaded. Do not redistribute PKG files, dumps, CPK archives or saves. Not affiliated with or endorsed by ATLUS, SEGA, VanillaWare or Sony Interactive Entertainment. Spatial FSR 1 + RCAS and internal render resolution are the supported performance path.").font(f_body(11.5)).color(FAINT));
                     ui.add_space(8.0);
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(format!("Launcher v{}  ·  Rust native desktop app", LAUNCHER_VERSION)).font(f_mono(10.8)).color(FAINT));
